@@ -15,14 +15,7 @@ return new class extends Migration
                 ->constrained('treatments', 'id')
                 ->restrictOnDelete();
 
-            $table->date('assessment_date')->nullable();
-
-            $table->unsignedInteger('tablets_expected')->nullable();
             $table->unsignedInteger('tablets_taken')->nullable();
-
-            $table->decimal('adherence_percentage', 5, 2)->nullable();
-
-            $table->text('notes')->nullable();
         });
     }
 
@@ -34,11 +27,7 @@ return new class extends Migration
 
             $table->dropColumn([
                 'treatment_id',
-                'assessment_date',
-                'tablets_expected',
                 'tablets_taken',
-                'adherence_percentage',
-                'notes',
             ]);
         });
     }

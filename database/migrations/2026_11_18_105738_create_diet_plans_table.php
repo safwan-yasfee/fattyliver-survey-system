@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('diet_plans', function (Blueprint $table) {
-            $table->id('diet_plan_id');
+            $table->id();
 
             $table->foreignId('patient_id')
                 ->constrained('patients', 'patient_id');

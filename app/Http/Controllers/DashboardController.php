@@ -33,77 +33,20 @@ class DashboardController extends Controller
         );
     }
 
-    public function clinical(Request $request): View|RedirectResponse
-    {
-        if ($request->query('workspace') === 'research') {
-            return redirect()->route('dashboard.research');
-        }
+    public function clinical(
+    Request $request
+): View|RedirectResponse {
+    \Illuminate\Support\Facades\Gate::authorize('view-patient-records');
 
-        $today = today()->toDateString();
-
-        $visits = $this->visits();
-
-        $scheduled = (clone $visits)
-            ->whereNull('visited_at')
-            ->whereNotNull('due_date');
-
-        $stats = [
-            'Registered Patients' => $this->patients()->count(),
-
-            'Upcoming Visits' => (clone $scheduled)
-                ->whereDate('due_date', '>=', $today)
-                ->count(),
-
-            'Overdue Visits' => (clone $scheduled)
-                ->whereDate('due_date', '<', $today)
-                ->count(),
-
-            'Completed Visits' => (clone $visits)
-                ->whereNotNull('visited_at')
-                ->count(),
-        ];
-
-        $attentionVisits = (clone $scheduled)
-            ->with('patient')
-            ->orderBy('due_date')
-            ->orderBy('visit_id')
-            ->limit(10)
-            ->get();
-
-        $recentPatients = $this->patients()
-            ->orderByDesc('patient_id')
-            ->limit(5)
-            ->get();
-
-        $alertsAvailable = Schema::hasTable('clinical_alerts');
-        $openAlertCount = null;
-        $alerts = collect();
-
-        if ($alertsAvailable) {
-            $alertQuery = DB::table('clinical_alerts')
-                ->whereIn(
-                    'visit_id',
-                    $this->visits()->select('visit_id')
-                )
-                ->where('status', 'open');
-
-            $openAlertCount = (clone $alertQuery)->count();
-
-            $alerts = (clone $alertQuery)
-                ->orderByDesc('created_at')
-                ->limit(5)
-                ->get();
-        }
-
-        return view('dashboards.clinical', compact(
-            'stats',
-            'attentionVisits',
-            'recentPatients',
-            'alertsAvailable',
-            'openAlertCount',
-            'alerts'
-        ));
+    if ($request->query('workspace') === 'research') {
+        return redirect()->route('dashboard.research');
     }
+
+    return view(
+        'dashboards.clinical',
+        \App\Services\ClinicalDashboardData::build($request)
+    );
+}
 
     public function research(): View
     {

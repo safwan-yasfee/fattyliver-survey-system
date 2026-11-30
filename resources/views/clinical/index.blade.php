@@ -1,217 +1,299 @@
+
 @extends('layouts.app')
 
 @section('title', 'Clinical Dashboard')
 
 @section('content')
-    <div class="page-heading">
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Clinical workspace</p>
+        <h1>Clinical Dashboard</h1>
+        <p class="page-description">
+            Patient overview and clinical review priorities.
+        </p>
+    </div>
+
+    <a href="{{ route('patients.create') }}"
+       class="btn btn-primary">
+        <i class="bi bi-person-plus me-2"></i>
+        Add Patient
+    </a>
+</div>
+
+{{-- Dashboard statistics --}}
+
+<div class="row g-3 mb-4">
+
+    <div class="col-sm-6 col-xl-3">
+        <x-stat-card
+            label="Total Patients"
+            :value="$stats['patients']"
+            icon="people"
+            tone="primary"
+            hint="Active registered patients"
+        />
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <x-stat-card
+            label="Monthly Assessments"
+            :value="$stats['visits_this_month']"
+            icon="heart-pulse"
+            tone="teal"
+            hint="Assessments recorded this month"
+        />
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <x-stat-card
+            label="High Risk"
+            :value="$stats['high'] ?? 'Not recorded'"
+            icon="exclamation-triangle"
+            tone="danger"
+            hint="Recorded high-risk patients"
+        />
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <x-stat-card
+            label="Pending Today"
+            :value="$stats['today']"
+            icon="calendar2-check"
+            tone="amber"
+            hint="Pending visits scheduled today"
+        />
+    </div>
+
+</div>
+
+{{-- Patient directory --}}
+
+<section class="ehr-card" id="patients">
+
+    <div class="card-heading">
         <div>
-            <p class="eyebrow">Clinical workspace</p>
-            <h1>Clinical Dashboard</h1>
-            <p class="page-description">
-                Patient overview, attendance and clinical review priorities.
-            </p>
+            <h2>Patient Directory</h2>
+            <p>{{ $patients->total() }} matching records</p>
+        </div>
+    </div>
+
+    <form method="GET"
+          action="{{ route('interface.clinical') }}"
+          class="row g-2 p-3">
+
+        <div class="col-md-4">
+            <input type="search"
+                   name="q"
+                   value="{{ $q }}"
+                   class="form-control"
+                   placeholder="Search name or study code"
+                   aria-label="Search patients">
         </div>
 
-        @if (\Illuminate\Support\Facades\Route::has('patients.create'))
-            <a href="{{ route('patients.create') }}" class="btn btn-primary">
-                <i class="bi bi-person-plus me-2" aria-hidden="true"></i>
-                Add patient
+        <div class="col-md-3">
+            <select name="risk"
+                    class="form-select"
+                    aria-label="Risk category"
+                    @disabled(!$riskAvailable)>
+
+                <option value="">All risk categories</option>
+
+                <option value="normal"
+                    @selected($risk === 'normal')>
+                    Normal
+                </option>
+
+                <option value="moderate"
+                    @selected($risk === 'moderate')>
+                    Moderate
+                </option>
+
+                <option value="high"
+                    @selected($risk === 'high')>
+                    High
+                </option>
+
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <select name="appointments"
+                    class="form-select"
+                    aria-label="Appointments">
+
+                <option value="">All appointments</option>
+
+                <option value="today"
+                    @selected($appointments === 'today')>
+                    Pending today
+                </option>
+
+            </select>
+        </div>
+
+        <div class="col-md-2 d-flex gap-2">
+            <button class="btn btn-primary" type="submit">
+                Search
+            </button>
+
+            <a href="{{ route('interface.clinical') }}"
+               class="btn btn-outline-secondary">
+                Reset
             </a>
-        @endif
+        </div>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table class="table ehr-table align-middle">
+
+            <thead>
+                <tr>
+                    <th>Study Code</th>
+                    <th>Patient</th>
+                    <th>Age / Gender</th>
+                    <th>Fibrosis Stage</th>
+                    <th>Risk</th>
+                    <th>Last Attendance</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+            @forelse ($patients as $patient)
+
+                <tr>
+
+                    <td class="record-code">
+                        {{ $patient['study_code'] }}
+                    </td>
+
+                    <td>
+                        <a class="patient-name"
+                           href="{{ route('interface.patient', $patient['id']) }}">
+                            {{ $patient['name'] }}
+                        </a>
+                    </td>
+
+                    <td>
+                        {{ $patient['age'] !== null
+                            ? $patient['age'].' years'
+                            : 'Not recorded' }}
+
+                        <small class="d-block text-secondary">
+                            {{ $patient['gender'] ?? 'Not recorded' }}
+                        </small>
+                    </td>
+
+                    <td>
+                        {{ $patient['stage'] ?? 'Not recorded' }}
+                    </td>
+
+                    <td>
+
+                        @if ($patient['risk'])
+
+                            <span class="risk-badge risk-{{ $patient['risk'] }}">
+                                {{ ucfirst($patient['risk']) }}
+                            </span>
+
+                        @else
+
+                            <span class="badge bg-secondary">
+                                Not recorded
+                            </span>
+
+                        @endif
+
+                    </td>
+
+                    <td>
+                        {{ $patient['last_visit']?->format('d M Y')
+                            ?? 'Not recorded' }}
+                    </td>
+
+                    <td class="text-end">
+
+                        <div class="dropdown">
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary dropdown-toggle"
+                                    data-bs-toggle="dropdown">
+                                Open
+                            </button>
+
+                            <ul class="dropdown-menu dropdown-menu-end">
+
+                                <li>
+                                    <a class="dropdown-item"
+                                       href="{{ route('interface.patient', $patient['id']) }}">
+                                        Patient Overview
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item"
+                                       href="{{ route('patients.show', $patient['id']) }}">
+                                        Full Clinical Record
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item"
+                                       href="{{ route('interface.patient', $patient['id']) }}#laboratory">
+                                        Laboratory Results
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item"
+                                       href="{{ route('interface.patient', $patient['id']) }}#attendance">
+                                        Attendance History
+                                    </a>
+                                </li>
+
+                            </ul>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+            @empty
+
+                <tr>
+                    <td colspan="7" class="empty-state text-center py-5">
+                        <i class="bi bi-search"></i>
+                        <p>No patients found.</p>
+
+                        <a href="{{ route('interface.clinical') }}">
+                            Clear filters
+                        </a>
+                    </td>
+                </tr>
+
+            @endforelse
+
+            </tbody>
+
+        </table>
+
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-xl-3">
-            <x-stat-card label="Patients"
-                         :value="$stats['patients']"
-                         icon="people"
-                         tone="primary"
-                         hint="Registered sample records"/>
-        </div>
+    <div class="table-footer">
 
-        <div class="col-sm-6 col-xl-3">
-            <x-stat-card label="Fatty Liver Patients"
-                         :value="$stats['fatty']"
-                         icon="heart-pulse"
-                         tone="teal"
-                         hint="Recorded imaging findings"/>
-        </div>
+        <span>
+            {{ $patients->total() }} registered matching records
+        </span>
 
-        <div class="col-sm-6 col-xl-3">
-            <x-stat-card label="High Risk"
-                         :value="$stats['high']"
-                         icon="exclamation-triangle"
-                         tone="danger"
-                         hint="Recorded review category"/>
-        </div>
+        {{ $patients->links('pagination::bootstrap-5') }}
 
-        <div class="col-sm-6 col-xl-3">
-            <x-stat-card label="Appointments Today"
-                         :value="$stats['today']"
-                         icon="calendar2-check"
-                         tone="amber"
-                         hint="Scheduled for today"/>
-        </div>
     </div>
 
-    <section id="patients" class="ehr-card">
-        <div class="card-heading">
-            <div>
-                <h2>Patient directory</h2>
-                <p>{{ $patients->count() }} matching records</p>
-            </div>
+</section>
 
-            <form method="GET"
-                  action="{{ route('interface.clinical') }}"
-                  class="directory-filter">
-                <input type="hidden" name="q" value="{{ $q }}">
-
-                @if ($appointments)
-                    <input type="hidden"
-                           name="appointments"
-                           value="{{ $appointments }}">
-                @endif
-
-                <label for="risk-filter" class="visually-hidden">
-                    Filter by risk
-                </label>
-
-                <select id="risk-filter"
-                        name="risk"
-                        class="form-select">
-                    <option value="">All risk categories</option>
-                    <option value="normal" @selected($risk === 'normal')>
-                        Normal
-                    </option>
-                    <option value="moderate" @selected($risk === 'moderate')>
-                        Moderate risk
-                    </option>
-                    <option value="high" @selected($risk === 'high')>
-                        High risk
-                    </option>
-                </select>
-
-                <button type="submit" class="btn btn-outline-secondary">
-                    Apply
-                </button>
-
-                <a href="{{ route('interface.clinical') }}"
-                   class="btn btn-link">
-                    Reset
-                </a>
-            </form>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table ehr-table align-middle">
-                <caption class="visually-hidden">
-                    Patients with demographics, ultrasound grade and recorded risk.
-                </caption>
-
-                <thead>
-                    <tr>
-                        <th scope="col">Patient ID</th>
-                        <th scope="col">Patient</th>
-                        <th scope="col">Age / Gender</th>
-                        <th scope="col">Ultrasound</th>
-                        <th scope="col">Risk</th>
-                        <th scope="col">Last attendance</th>
-                        <th scope="col" class="text-end">Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @forelse ($patients as $patient)
-                        <tr>
-                            <td class="record-code">{{ $patient['id'] }}</td>
-
-                            <td>
-                                <a class="patient-name"
-                                   href="{{ route('interface.patient', $patient['id']) }}">
-                                    {{ $patient['name'] }}
-                                </a>
-
-                                <small class="d-block text-secondary">
-                                    {{ $patient['dataset'] }}
-                                </small>
-                            </td>
-
-                            <td>
-                                {{ $patient['age'] }} years
-                                <small class="d-block text-secondary">
-                                    {{ $patient['gender'] }}
-                                </small>
-                            </td>
-
-                            <td>
-                                <span class="grade-badge">
-                                    Grade {{ $patient['grade'] }}
-                                </span>
-                            </td>
-
-                            <td>
-                                <span class="risk-badge risk-{{ $patient['risk'] }}">
-                                    <span class="status-dot" aria-hidden="true"></span>
-                                    {{ ucfirst($patient['risk']) }}
-                                </span>
-                            </td>
-
-                            <td>
-                                {{ \Carbon\Carbon::parse($patient['last_visit'])->format('d M Y') }}
-                            </td>
-
-                            <td class="text-end">
-                                <div class="dropdown">
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-primary dropdown-toggle"
-                                            data-bs-toggle="dropdown"
-                                            aria-expanded="false">
-                                        Open
-                                    </button>
-
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                        <li>
-                                            <a class="dropdown-item"
-                                               href="{{ route('interface.patient', $patient['id']) }}">
-                                                Patient record
-                                            </a>
-                                        </li>
-
-                                        <li>
-                                            <a class="dropdown-item"
-                                               href="{{ route('interface.patient', $patient['id']) }}#laboratory">
-                                                Laboratory results
-                                            </a>
-                                        </li>
-
-                                        <li>
-                                            <a class="dropdown-item"
-                                               href="{{ route('interface.patient', $patient['id']) }}#attendance">
-                                                Attendance history
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="empty-state">
-                                <i class="bi bi-search" aria-hidden="true"></i>
-                                <p>No patients match this search.</p>
-                                <a href="{{ route('interface.clinical') }}">
-                                    Clear filters
-                                </a>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        <div class="table-footer">
-            <span>Showing {{ $patients->count() }} sample records</span>
-            <span>Risk categories shown are recorded demonstration values.</span>
-        </div>
-    </section>
 @endsection

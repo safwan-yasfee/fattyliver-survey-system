@@ -9,12 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('follow_up', function (Blueprint $table) {
-            $table->foreignId('visit_id')
-                ->nullable()
-                ->constrained('visits', 'visit_id')
-                ->restrictOnDelete();
-
-            $table->date('follow_up_date')->nullable();
+            $table->text('description')->nullable()->change();
 
             $table->text('progress_notes')->nullable();
             $table->text('assessment')->nullable();
@@ -32,12 +27,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('follow_up', function (Blueprint $table) {
-            $table->dropForeign(['visit_id']);
             $table->dropForeign(['recorded_by']);
 
             $table->dropColumn([
-                'visit_id',
-                'follow_up_date',
                 'progress_notes',
                 'assessment',
                 'plan',

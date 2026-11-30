@@ -17,7 +17,7 @@ class ClinicalCalculator
         $birth = self::date($dateOfBirth);
         $assessment = self::date($assessmentDate);
 
-        if (! $birth || ! $assessment || $birth > $assessment) {
+        if (!$birth || !$assessment || $birth > $assessment) {
             return null;
         }
 
@@ -194,9 +194,110 @@ class ClinicalCalculator
         ];
     }
 
+
+    /**
+     * APRI arithmetic only.
+     *
+     * AST and AST upper reference limit: U/L.
+     * Platelets: x10^9/L, or numerically equivalent x10^3/uL.
+     *
+     * Missing or invalid inputs return null.
+     */
+    public static function apri(
+        mixed $astUl,
+        mixed $astUpperLimit,
+        mixed $plateletCount
+    ): ?float {
+        $ast = self::number($astUl);
+        $upperLimit = self::number($astUpperLimit);
+        $platelets = self::number($plateletCount);
+
+        if (
+            $ast === null ||
+            $upperLimit === null ||
+            $platelets === null
+        ) {
+            return null;
+        }
+
+        if (
+            $ast <= 0 ||
+            $upperLimit <= 0 ||
+            $platelets <= 0
+        ) {
+            return null;
+        }
+
+        $score = (($ast / $upperLimit) / $platelets) * 100;
+
+        return is_finite($score)
+            ? round($score, 2)
+            : null;
+    }
+
+    /**
+ * NAFLD Fibrosis Score arithmetic.
+ *
+ * Age: completed years.
+ * BMI: kg/m².
+ * AST and ALT: U/L.
+ * Platelets: x10^9/L.
+ * Albumin: g/dL.
+ */
+public static function nfs(
+    ?int $ageYears,
+    mixed $bmi,
+    ?bool $hasIfgOrDiabetes,
+    mixed $astUl,
+    mixed $altUl,
+    mixed $plateletCount,
+    mixed $albuminGdl
+): ?float {
+    $bmi = self::number($bmi);
+    $ast = self::number($astUl);
+    $alt = self::number($altUl);
+    $platelets = self::number($plateletCount);
+    $albumin = self::number($albuminGdl);
+
+    if (
+        $ageYears === null ||
+        $ageYears < 18 ||
+        $hasIfgOrDiabetes === null ||
+        $bmi === null ||
+        $ast === null ||
+        $alt === null ||
+        $platelets === null ||
+        $albumin === null
+    ) {
+        return null;
+    }
+
+    if (
+        $bmi <= 0 ||
+        $ast <= 0 ||
+        $alt <= 0 ||
+        $platelets <= 0 ||
+        $albumin <= 0
+    ) {
+        return null;
+    }
+
+    $score = -1.675
+        + (0.037 * $ageYears)
+        + (0.094 * $bmi)
+        + (1.13 * ($hasIfgOrDiabetes ? 1 : 0))
+        + (0.99 * ($ast / $alt))
+        - (0.013 * $platelets)
+        - (0.66 * $albumin);
+
+    return is_finite($score)
+        ? round($score, 3)
+        : null;
+}
+
     private static function number(mixed $value): ?float
     {
-        if (! is_numeric($value)) {
+        if (!is_numeric($value)) {
             return null;
         }
 
@@ -207,13 +308,13 @@ class ClinicalCalculator
 
     private static function date(?string $value): ?DateTimeImmutable
     {
-        if (! $value) {
+        if (!$value) {
             return null;
         }
 
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
 
-        if (! $date || $date->format('Y-m-d') !== $value) {
+        if (!$date || $date->format('Y-m-d') !== $value) {
             return null;
         }
 

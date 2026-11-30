@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('consent_versions', function (Blueprint $table) {
-            $table->id('consent_version_id');
+            $table->id();
 
             $table->string('version_code', 30)->unique();
             $table->string('title');

@@ -12,7 +12,8 @@ return new class extends Migration
             $table->id('lab_reference_range_id');
 
             $table->foreignId('lab_test_id')
-                ->constrained('lab_tests', 'lab_test_id');
+                ->constrained('lab_tests', 'id')
+                ->restrictOnDelete();
 
             $table->string('sex', 20)->nullable();
 

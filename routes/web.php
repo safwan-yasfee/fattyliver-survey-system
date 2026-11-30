@@ -1,5 +1,6 @@
 <?php
-
+use App\Http\Controllers\StudyAuditController;
+use App\Http\Controllers\StudySuggestionController;
 use App\Http\Controllers\AdherenceController;
 use App\Http\Controllers\AdverseEventController;
 use App\Http\Controllers\Auth\LoginController;
@@ -16,7 +17,8 @@ use App\Http\Controllers\PatientController;
 use App\Http\Controllers\TreatmentController;
 use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\LiverScoreController;
+use App\Http\Controllers\PatientReportController;
 // Home
 Route::get('/', function () {
     return redirect()->route(
@@ -73,6 +75,15 @@ Route::middleware([
         'logout',
     ])->name('logout');
 
+
+    // Admin Audit Log
+    Route::get(
+        '/admin/audit',
+        [StudyAuditController::class, 'index']
+    )
+        ->middleware('can:view-audit-logs')
+        ->name('study-ui.admin.audit');
+
     // Archived patients — Admin and Assistant
     Route::middleware('can:archive-patients')->group(function () {
         Route::get('/patients/archived', [
@@ -125,15 +136,105 @@ Route::middleware([
             'research',
         ])->name('dashboard.research');
 
+        // Liver Score Panel
+        Route::get(
+            '/patients/{patient}/liver-scores',
+            [LiverScoreController::class, 'index']
+        )
+            ->whereNumber('patient')
+            ->name('study-ui.scores');
+
+
+        // Patient Report
+        Route::get(
+            '/patients/{patient}/report',
+            [PatientReportController::class, 'show']
+        )
+            ->whereNumber('patient')
+            ->name('study-ui.report');
+
+        // Printable A4 Patient Report
+        Route::get(
+            '/patients/{patient}/report/print',
+            [PatientReportController::class, 'print']
+        )
+            ->whereNumber('patient')
+            ->name('study-ui.report.print');
+
+        // PDF Download
+        Route::get(
+            '/patients/{patient}/report/pdf',
+            [PatientReportController::class, 'pdf']
+        )
+            ->whereNumber('patient')
+            ->name('study-ui.report.pdf');
+
+        // Excel Download
+        Route::get(
+            '/patients/{patient}/report/excel',
+            [PatientReportController::class, 'excel']
+        )
+            ->whereNumber('patient')
+            ->name('study-ui.report.excel');
+
+        // Doctor Suggestion
+        Route::get(
+            '/patients/{patient}/visits/{visit}/suggestion',
+            [StudySuggestionController::class, 'index']
+        )
+            ->whereNumber('patient')
+            ->whereNumber('visit')
+            ->name('study-ui.suggestion');
+
+        Route::post(
+            '/patients/{patient}/visits/{visit}/suggestion',
+            [StudySuggestionController::class, 'store']
+        )
+            ->middleware('can:write-doctor-suggestion')
+            ->whereNumber('patient')
+            ->whereNumber('visit')
+            ->name('study-ui.suggestion.store');
+
+        Route::get(
+            '/patients/{patient}/visits/{visit}/suggestion/{suggestion}/print',
+            [StudySuggestionController::class, 'print']
+        )
+            ->whereNumber('patient')
+            ->whereNumber('visit')
+            ->whereNumber('suggestion')
+            ->name('study-ui.suggestion.print');
+
+
+        Route::get(
+            '/dashboard/research/patients/export-detailed',
+            [\App\Http\Controllers\ResearchPatientController::class, 'exportDetailed']
+        )->name('dashboard.research.patients.export-detailed');
+
+
+        Route::post(
+            '/patients/{patient}/consents/{consent}/documents',
+            [\App\Http\Controllers\ConsentDocumentController::class, 'store']
+        )
+            ->whereNumber('patient')
+            ->whereNumber('consent')
+            ->middleware('can:record-patient-consent')
+            ->name('patients.consents.documents.store');
+
+        Route::get(
+            '/patients/{patient}/consents/{consent}/documents/{document}',
+            [\App\Http\Controllers\ConsentDocumentController::class, 'download']
+        )
+            ->whereNumber('patient')
+            ->whereNumber('consent')
+            ->whereNumber('document')
+            ->name('patients.consents.documents.download');
+
         Route::get('/dashboard/research/visits/export', [
             DashboardController::class,
             'exportVisits',
         ])->name('dashboard.research.export');
 
-        Route::get('/dashboard/research/patients', [
-            \App\Http\Controllers\ResearchPatientController::class,
-            'index',
-        ])->name('dashboard.research.patients');
+
 
         Route::get('/dashboard/research/patients/export', [
             \App\Http\Controllers\ResearchPatientController::class,
@@ -144,6 +245,55 @@ Route::middleware([
             \App\Http\Controllers\ResearchPatientController::class,
             'index',
         ])->name('dashboard.research.patients');
+
+        Route::get(
+            '/dashboard/research/patients/{patient}/scores',
+            [\App\Http\Controllers\ResearchPatientController::class, 'scores']
+        )
+            ->whereNumber('patient')
+            ->name('dashboard.research.patients.scores');
+
+        Route::get(
+            '/patients/{patient}/history',
+            [\App\Http\Controllers\PatientHistoryController::class, 'show']
+        )
+            ->whereNumber('patient')
+            ->name('patients.history');
+
+        Route::put(
+            '/patients/{patient}/visits/{visit}/assessment',
+            [PatientController::class, 'updateAssessment']
+        )
+            ->whereNumber('patient')
+            ->whereNumber('visit')
+            ->name('patients.visits.assessment.update');
+
+        Route::get(
+            '/patients/{patient}/visits/{visit}/fast-score',
+            [\App\Http\Controllers\FibrosisScoreController::class, 'edit']
+        )
+            ->whereNumber('patient')
+            ->whereNumber('visit')
+            ->name('patients.visits.fast.edit');
+
+        Route::put(
+            '/patients/{patient}/visits/{visit}/fast-score',
+            [\App\Http\Controllers\FibrosisScoreController::class, 'update']
+        )
+            ->whereNumber('patient')
+            ->whereNumber('visit')
+            ->name('patients.visits.fast.update');
+
+
+
+
+        Route::put(
+            '/patients/{patient}/visits/{visit}/safety-assessment',
+            [\App\Http\Controllers\VisitSafetyAssessmentController::class, 'update']
+        )
+            ->whereNumber('patient')
+            ->whereNumber('visit')
+            ->name('patients.visits.safety.update');
 
 
 

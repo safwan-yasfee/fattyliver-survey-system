@@ -27,6 +27,8 @@ class ConsentController extends Controller
             ->orderByDesc('id')
             ->get();
 
+
+
         $latestConsent = $patient->latestConsent()
             ->with('consentVersion')
             ->first();
@@ -36,6 +38,7 @@ class ConsentController extends Controller
                 'consentVersion',
                 'recordedBy',
                 'withdrawnBy',
+                'documents.uploadedBy',
             ])
             ->orderByDesc('id')
             ->paginate(10);
@@ -75,12 +78,7 @@ class ConsentController extends Controller
             config('app.timezone')
         )->startOfMinute();
 
-        DB::transaction(function () use (
-            $patient,
-            $request,
-            $data,
-            $signedAt
-        ): void {
+        DB::transaction(function () use ($patient, $request, $data, $signedAt): void {
             // Serialize consent changes for this patient.
             $lockedPatient = Patient::query()
                 ->whereKey($patient->getKey())
@@ -93,12 +91,12 @@ class ConsentController extends Controller
                 ->firstOrFail();
 
             if (
-                ! $version->is_active ||
-                ! $version->version_code ||
-                ! $version->title ||
-                ! $version->effective_date ||
+                !$version->is_active ||
+                !$version->version_code ||
+                !$version->title ||
+                !$version->effective_date ||
                 $version->effective_date->toDateString()
-                    > $signedAt->toDateString()
+                > $signedAt->toDateString()
             ) {
                 throw ValidationException::withMessages([
                     'consent_version_id' =>
@@ -132,7 +130,7 @@ class ConsentController extends Controller
                 }
 
                 if (
-                    ! $latest->withdrawn_at &&
+                    !$latest->withdrawn_at &&
                     (int) $latest->consent_version_id === (int) $version->id
                 ) {
                     throw ValidationException::withMessages([
@@ -183,13 +181,7 @@ class ConsentController extends Controller
             config('app.timezone')
         )->startOfMinute();
 
-        DB::transaction(function () use (
-            $patient,
-            $request,
-            $consent,
-            $data,
-            $withdrawnAt
-        ): void {
+        DB::transaction(function () use ($patient, $request, $consent, $data, $withdrawnAt): void {
             $lockedPatient = Patient::query()
                 ->whereKey($patient->getKey())
                 ->lockForUpdate()
@@ -202,7 +194,7 @@ class ConsentController extends Controller
 
             if (
                 (int) $record->id !== (int) $latestId ||
-                ! $record->signed_at ||
+                !$record->signed_at ||
                 $record->withdrawn_at
             ) {
                 throw ValidationException::withMessages([

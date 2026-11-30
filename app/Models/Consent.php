@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Consent extends Model
 {
@@ -53,6 +54,15 @@ class Consent extends Model
         return $this->belongsTo(
             User::class,
             'withdrawn_by',
+            'id'
+        );
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(
+            ConsentDocument::class,
+            'consent_id',
             'id'
         );
     }

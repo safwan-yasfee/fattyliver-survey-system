@@ -11,6 +11,7 @@ class ElastographyResult extends Model
         'assessment_date',
         'lsm_kpa',
         'cap_db_m',
+        'lisa_db_m',
         'fibrosis_stage',
         'steatosis_grade',
         'notes',
@@ -22,6 +23,7 @@ class ElastographyResult extends Model
             'assessment_date' => 'date',
             'lsm_kpa' => 'decimal:2',
             'cap_db_m' => 'decimal:2',
+            'lisa_db_m' => 'decimal:2',
         ];
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Patient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DietPlanController extends Controller
@@ -19,6 +20,8 @@ class DietPlanController extends Controller
             'patient' => $patient,
             'studyVisit' => $studyVisit,
             'plan' => $studyVisit->dietPlan,
+            'dietTemplates' => config('diet_plans.templates', []),
+            'dietSource' => config('diet_plans.source'),
         ]);
     }
 
@@ -29,11 +32,21 @@ class DietPlanController extends Controller
     ): RedirectResponse {
         $studyVisit = $patient->visits()->findOrFail($visit);
 
+        $categories = array_map(
+            'strval',
+            array_keys(config('diet_plans.templates', []))
+        );
+
         $data = $request->validate([
             'counselling_date' => [
                 'required',
                 'date_format:Y-m-d',
                 'before_or_equal:today',
+            ],
+            'diet_category' => [
+                'nullable',
+                'string',
+                Rule::in($categories),
             ],
             'diet_advice' => ['nullable', 'string', 'max:10000'],
             'exercise_advice' => ['nullable', 'string', 'max:10000'],

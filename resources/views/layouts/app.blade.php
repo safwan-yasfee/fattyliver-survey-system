@@ -45,8 +45,10 @@
     @else
         <link href="{{ asset('css/clinical.css') }}" rel="stylesheet">
     @endif
+    <link href="{{ asset('css/interface.css') }}?v=1" rel="stylesheet">
 
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('css/modern.css') }}">
 </head>
 
 <body class="{{ $researchWorkspace ? 'workspace-research' : 'workspace-clinical' }} {{ $isPreview ? '' : 'live-interface' }}">

@@ -3,6 +3,12 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Models\Patient;
+use App\Models\Visit;
+use App\Models\VisitVital;
+use App\Models\LabResult;
+use App\Models\FibrosisScore;
+use App\Observers\StudyAuditObserver;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,63 +21,101 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Gate::define('view-patient-records', function (User $user): bool {
-            $role = strtolower(trim((string) $user->role?->name));
+        // Role and account verification
+        $allowed = static function (User $user, array $roles): bool {
+            $role = strtolower(
+                trim((string) $user->role?->name)
+            );
 
-            return (bool) $user->is_active
-                && in_array($role, ['admin', 'doctor', 'assistant'], true);
-        });
+            return (int) $user->is_active === 1
+                && $user->status === 'active'
+                && in_array($role, $roles, true);
+        };
 
-        \Illuminate\Support\Facades\Gate::define(
-            'review-patient-eligibility',
-            function (\App\Models\User $user): bool {
-                $role = strtolower(trim((string) $user->role?->name));
-
-                return (bool) $user->is_active
-                    && $user->status === 'active'
-                    && in_array($role, ['admin', 'doctor'], true);
-            }
+        // 1. View patient records
+        Gate::define(
+            'view-patient-records',
+            fn (User $user): bool => $allowed(
+                $user,
+                ['admin', 'doctor', 'assistant']
+            )
         );
 
-
-        \Illuminate\Support\Facades\Gate::define(
-            'record-patient-consent',
-            function (\App\Models\User $user): bool {
-                $role = strtolower(trim((string) $user->role?->name));
-
-                return (bool) $user->is_active
-                    && $user->status === 'active'
-                    && in_array($role, ['admin', 'doctor'], true);
-            }
+        // 2. Manage patient records
+        Gate::define(
+            'manage-patient-records',
+            fn (User $user): bool => $allowed(
+                $user,
+                ['admin']
+            )
         );
 
-        Gate::define('manage-patient-records', function (User $user): bool {
-            $role = strtolower(trim((string) $user->role?->name));
+        // 3. Archive and restore patients
+        Gate::define(
+            'archive-patients',
+            fn (User $user): bool => $allowed(
+                $user,
+                ['admin', 'assistant']
+            )
+        );
 
-            return (bool) $user->is_active
-                && $role === 'admin';
-        });
-        \Illuminate\Support\Facades\Gate::define(
+        // 4. Manage users
+        Gate::define(
             'manage-users',
-            function (\App\Models\User $user): bool {
-                $role = strtolower(trim((string) $user->role?->name));
-
-                return (bool) $user->is_active
-                    && $user->status === 'active'
-                    && $role === 'admin';
-            }
+            fn (User $user): bool => $allowed(
+                $user,
+                ['admin']
+            )
         );
 
+        // 5. Review patient eligibility
+        Gate::define(
+            'review-patient-eligibility',
+            fn (User $user): bool => $allowed(
+                $user,
+                ['admin', 'doctor']
+            )
+        );
 
-        Gate::define('archive-patients', function (User $user): bool {
-            $role = strtolower(trim((string) $user->role?->name));
+        // 6. Record patient consent
+        Gate::define(
+            'record-patient-consent',
+            fn (User $user): bool => $allowed(
+                $user,
+                ['admin', 'doctor']
+            )
+        );
 
-            return (bool) $user->is_active
-                && in_array($role, ['admin', 'assistant'], true);
-        });
+        // 7. Write doctor suggestions
+        Gate::define(
+            'write-doctor-suggestion',
+            fn (User $user): bool => $allowed(
+                $user,
+                ['doctor']
+            )
+        );
 
+        // 8. View audit logs
+        Gate::define(
+            'view-audit-logs',
+            fn (User $user): bool => $allowed(
+                $user,
+                ['admin']
+            )
+        );
 
+        // Register Audit Observer
+        $auditedModels = [
+            User::class,
+            Patient::class,
+            Visit::class,
+            VisitVital::class,
+            LabResult::class,
+            FibrosisScore::class,
+        ];
+
+        foreach ($auditedModels as $model) {
+            $model::observe(StudyAuditObserver::class);
+        }
     }
-
-
 }

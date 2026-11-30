@@ -9,13 +9,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('lab_results', function (Blueprint $table) {
-            $table->id('lab_result_id');
+            $table->id();
 
             $table->foreignId('visit_id')
-                ->constrained('visits', 'visit_id');
+                ->constrained('visits', 'visit_id')
+                ->restrictOnDelete();
 
             $table->foreignId('lab_test_id')
-                ->constrained('lab_tests', 'lab_test_id');
+                ->constrained('lab_tests', 'id')
+                ->restrictOnDelete();
 
             $table->decimal('result_value', 14, 4)->nullable();
             $table->string('result_text')->nullable();

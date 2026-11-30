@@ -23,6 +23,7 @@ class Patient extends Model
         'education_level',
         'address',
         'email',
+        'residence_type',
     ];
 
 

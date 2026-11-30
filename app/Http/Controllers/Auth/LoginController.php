@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use App\Support\StudyAudit;
 
 class LoginController extends Controller
 {
@@ -19,85 +20,66 @@ class LoginController extends Controller
         return view('auth.login');
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => [
-                'required',
-                'email',
-                'max:255',
-            ],
-            'password' => [
-                'required',
-                'string',
-                'max:72',
-            ],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
         ]);
 
-        $email = Str::lower(trim($credentials['email']));
-
-        $throttleKey = 'login:' . hash(
-            'sha256',
-            $email . '|' . $request->ip()
-        );
-
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            event(new Lockout($request));
-
-            $seconds = RateLimiter::availableIn($throttleKey);
-
-            throw ValidationException::withMessages([
-                'email' => "Too many login attempts. Try again in {$seconds} seconds.",
-            ]);
-        }
-
-        // Count the attempt before checking credentials.
-        RateLimiter::hit($throttleKey, 60);
-
         $credentials['is_active'] = true;
-        $credentials['status'] = 'active';
 
-        if (! Auth::guard('web')->attempt($credentials)) {
+        if (!Auth::attempt($credentials)) {
             throw ValidationException::withMessages([
-                'email' => 'Invalid credentials or account not approved.',
+                'email' => 'Invalid credentials or inactive account.',
             ]);
         }
 
-        $user = Auth::guard('web')->user();
+        $request->session()->regenerate();
 
-        $role = Str::lower(
-            trim((string) $user->role?->name)
-        );
+        $user = Auth::user()->load('role');
 
-        if (! in_array(
-            $role,
-            ['admin', 'doctor', 'assistant'],
-            true
-        )) {
-            Auth::guard('web')->logout();
+        if (
+            !$user->isActive() || !$user->role ||
+            !in_array(
+                $user->role->name,
+                ['Admin', 'Doctor', 'Assistant'],
+                true
+            )
+        ) {
+
+            Auth::logout();
 
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            throw ValidationException::withMessages([
-                'email' => 'Invalid credentials or account not approved.',
-            ]);
+            return redirect()->route('login')
+                ->withErrors([
+                    'email' => 'Account access is not authorized.',
+                ]);
         }
 
-        // Successful login clears previous failed attempts.
-        RateLimiter::clear($throttleKey);
-
-        $request->session()->regenerate();
+        // Record successful login
+        StudyAudit::login($user->id);
 
         return redirect()->route('dashboard');
     }
 
-    public function logout(Request $request): RedirectResponse
+    public function logout(Request $request)
     {
-        Auth::guard('web')->logout();
+        $userId = Auth::id();
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        try {
+            // Record logout activity
+            if ($userId !== null) {
+                StudyAudit::logout($userId);
+            }
+        } finally {
+            Auth::logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return redirect()->route('login');
     }

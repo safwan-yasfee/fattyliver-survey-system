@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\LabTest;
 use App\Models\Patient;
+use App\Services\VisitCalculations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use App\Services\VisitCalculations;
+
 class LabResultController extends Controller
 {
     public function edit(
@@ -16,20 +17,21 @@ class LabResultController extends Controller
         Patient $patient,
         int $visit
     ): View {
-        $studyVisit = $patient->visits()->findOrFail($visit);
+        $studyVisit = $patient->visits()
+            ->with('labResults.labTest')
+            ->findOrFail($visit);
 
         $tests = LabTest::where('is_active', true)
             ->orderBy('name')
             ->get();
 
-        $results = $studyVisit->labResults()
-            ->with('labTest')
-            ->orderBy('lab_test_id')
-            ->get();
+        $results = $studyVisit->labResults
+            ->sortBy('lab_test_id')
+            ->values();
 
         $selectedResult = $results->firstWhere(
             'lab_test_id',
-            (int) $request->query('test')
+            $request->integer('test')
         );
 
         $calculations = VisitCalculations::forVisit(
@@ -74,13 +76,37 @@ class LabResultController extends Controller
                 'string',
                 'max:10000',
             ],
-            'unit' => ['nullable', 'string', 'max:50'],
+            'unit' => [
+                'nullable',
+                'required_with:reference_upper_limit',
+                'string',
+                'max:50',
+            ],
+            'reference_upper_limit' => [
+                'nullable',
+                'numeric',
+                'decimal:0,4',
+                'gt:0',
+                'max:9999999999.9999',
+            ],
             'tested_at' => [
                 'required',
                 'date_format:Y-m-d',
                 'before_or_equal:today',
             ],
-            'notes' => ['nullable', 'string', 'max:10000'],
+            'notes' => [
+                'nullable',
+                'string',
+                'max:10000',
+            ],
+        ], [
+            'unit.required_with' =>
+                'Enter the reported unit when providing an upper reference limit.',
+            'reference_upper_limit.gt' =>
+                'The upper reference limit must be greater than zero.',
+        ], [
+            'reference_upper_limit' => 'upper reference limit',
+            'unit' => 'reported unit',
         ]);
 
         $testId = $data['lab_test_id'];

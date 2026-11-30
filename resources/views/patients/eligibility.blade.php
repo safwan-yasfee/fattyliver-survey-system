@@ -1,162 +1,1506 @@
+
 @extends('layouts.patients')
 
 @section('title', 'Eligibility Review')
 
+@push('styles')
+<style>
+
+    /* ========================================
+       PATIENT ELIGIBILITY REVIEW PAGE
+    ======================================== */
+
+    .eligibility-page {
+        color: #23384d;
+        font-size: 14px;
+    }
+
+    /* Page heading */
+
+    .eligibility-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .eligibility-header h1 {
+        font-size: 30px;
+        font-weight: 700;
+        color: #0f2a43;
+        margin-bottom: 6px;
+    }
+
+    .eligibility-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        color: #176da3;
+        margin-bottom: 8px;
+    }
+
+    /* Patient information banner */
+
+    .eligibility-banner {
+        background: linear-gradient(120deg, #0f2a43, #205879);
+        padding: 26px;
+        border-radius: 14px;
+        color: #ffffff;
+        margin-bottom: 24px;
+    }
+
+    .eligibility-avatar {
+        display: grid;
+        place-items: center;
+        width: 65px;
+        height: 65px;
+        flex-shrink: 0;
+        border-radius: 14px;
+        background: rgba(255,255,255,.15);
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    .eligibility-banner h2 {
+        color: #ffffff;
+        font-size: 23px;
+        font-weight: 700;
+        margin-bottom: 6px;
+    }
+
+    .eligibility-patient-code {
+        color: #c5dce9;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .eligibility-study-label {
+        background: rgba(255,255,255,.15);
+        border: 1px solid rgba(255,255,255,.25);
+        padding: 12px 18px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    /* Main content cards */
+
+    .eligibility-card {
+        background: #ffffff;
+        border: 1px solid #e0e9ef;
+        border-radius: 14px;
+        box-shadow: 0 4px 20px rgba(15,42,67,.05);
+        margin-bottom: 24px;
+        scroll-margin-top: 100px;
+    }
+
+    .eligibility-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 22px 24px;
+        border-bottom: 1px solid #e0e9ef;
+    }
+
+    .eligibility-card-icon {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        flex-shrink: 0;
+        border-radius: 11px;
+        background: #eaf3fb;
+        color: #176da3;
+        font-size: 22px;
+    }
+
+    .eligibility-card-header h2 {
+        font-size: 17px;
+        font-weight: 700;
+        color: #0f2a43;
+        margin-bottom: 5px;
+    }
+
+    .eligibility-card-body {
+        padding: 25px;
+    }
+
+    /* Eligibility status indicators */
+
+    .eligibility-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border-radius: 20px;
+        padding: 8px 14px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .eligibility-status-success {
+        background: #e7f4ed;
+        color: #246d46;
+    }
+
+    .eligibility-status-warning {
+        background: #fff3da;
+        color: #83570a;
+    }
+
+    .eligibility-status-danger {
+        background: #fceaea;
+        color: #ac3838;
+    }
+
+    .eligibility-status-secondary {
+        background: #edf1f5;
+        color: #64748b;
+    }
+
+    /* Current eligibility panel */
+
+    .eligibility-current {
+        padding: 25px;
+        border: 1px solid #e0e9ef;
+        border-radius: 11px;
+        background: #f8fafc;
+        height: 100%;
+        text-align: center;
+    }
+
+    .eligibility-current-icon {
+        display: grid;
+        place-items: center;
+        width: 65px;
+        height: 65px;
+        margin: 0 auto 17px;
+        border-radius: 50%;
+        font-size: 30px;
+    }
+
+    .eligibility-current-label {
+        font-size: 12px;
+        color: #607387;
+        margin-bottom: 12px;
+    }
+
+    .eligibility-current-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: #0f2a43;
+        margin-bottom: 12px;
+    }
+
+    .eligibility-detail {
+        border-bottom: 1px solid #e7edf3;
+        padding: 14px 0;
+    }
+
+    .eligibility-detail:last-child {
+        border-bottom: 0;
+    }
+
+    .eligibility-detail-label {
+        font-size: 12px;
+        color: #607387;
+        margin-bottom: 6px;
+    }
+
+    .eligibility-detail-value {
+        font-size: 14px;
+        font-weight: 600;
+        color: #23384d;
+        overflow-wrap: anywhere;
+    }
+
+    .eligibility-notes {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.8;
+        color: #334155;
+        font-size: 13px;
+    }
+
+    /* Information notice */
+
+    .eligibility-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        background: #eef6fc;
+        border: 1px solid #d6e5f1;
+        border-left: 4px solid #176da3;
+        border-radius: 9px;
+        padding: 18px;
+        margin-bottom: 24px;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .eligibility-notice i {
+        color: #176da3;
+        font-size: 22px;
+    }
+
+    /* Form fields */
+
+    .eligibility-page .form-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 9px;
+    }
+
+    .eligibility-page .form-control,
+    .eligibility-page .form-select {
+        min-height: 46px;
+        border: 1px solid #d4dfe8;
+        border-radius: 8px;
+        padding: 11px 14px;
+        font-size: 13px;
+        color: #23384d;
+    }
+
+    .eligibility-page .form-select {
+        padding-right: 35px;
+    }
+
+    .eligibility-page .form-control:focus,
+    .eligibility-page .form-select:focus {
+        border-color: #176da3;
+        box-shadow: 0 0 0 3px rgba(23,109,163,.10);
+    }
+
+    .eligibility-page .is-invalid {
+        border-color: #c54848;
+    }
+
+    .eligibility-page textarea.form-control {
+        min-height: 150px;
+        line-height: 1.8;
+        resize: vertical;
+    }
+
+    .eligibility-page .form-text {
+        font-size: 11px;
+        color: #607387;
+        line-height: 1.7;
+        margin-top: 8px;
+    }
+
+    /* Decision selection */
+
+    .eligibility-decision-panel {
+        background: #f8fafc;
+        border: 1px solid #e0e9ef;
+        border-radius: 11px;
+        padding: 22px;
+        margin-bottom: 25px;
+    }
+
+    .eligibility-decision-preview {
+        border: 1px solid #e0e9ef;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 16px;
+        background: #ffffff;
+    }
+
+    .eligibility-character-count {
+        font-size: 11px;
+        color: #607387;
+        text-align: right;
+        margin-top: 7px;
+    }
+
+    /* Action buttons */
+
+    .eligibility-page .btn {
+        padding: 11px 18px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .eligibility-save {
+        background: #24774b;
+        color: #ffffff;
+        border: 1px solid #24774b;
+    }
+
+    .eligibility-save:hover {
+        background: #1d603d;
+        border-color: #1d603d;
+        color: #ffffff;
+    }
+
+    .eligibility-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 22px 25px;
+        border-top: 1px solid #e0e9ef;
+        background: #f8fafc;
+        border-radius: 0 0 14px 14px;
+    }
+
+    /* Review history timeline */
+
+    .eligibility-timeline {
+        border-left: 2px solid #d6e5f1;
+        margin-left: 9px;
+        padding-left: 30px;
+    }
+
+    .eligibility-record {
+        position: relative;
+        background: #ffffff;
+        border: 1px solid #e0e9ef;
+        border-radius: 11px;
+        padding: 22px;
+        margin-bottom: 22px;
+    }
+
+    .eligibility-record::before {
+        content: '';
+        position: absolute;
+        top: 25px;
+        left: -39px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 4px solid #ffffff;
+        background: #176da3;
+        box-shadow: 0 0 0 2px #b9d3e6;
+    }
+
+    .eligibility-record:last-child {
+        margin-bottom: 0;
+    }
+
+    .eligibility-record-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .eligibility-record-notes {
+        background: #f8fafc;
+        border: 1px solid #e0e9ef;
+        border-radius: 8px;
+        padding: 17px;
+        margin-top: 16px;
+    }
+
+    .eligibility-count {
+        display: inline-block;
+        background: #eaf3fb;
+        color: #176da3;
+        padding: 7px 13px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    /* Sidebar */
+
+    .eligibility-guide {
+        background: #ffffff;
+        border: 1px solid #e0e9ef;
+        border-radius: 12px;
+        padding: 22px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 18px rgba(15,42,67,.05);
+    }
+
+    .eligibility-guide h2 {
+        color: #0f2a43;
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    .eligibility-guide-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 12px;
+        color: #607387;
+        line-height: 1.8;
+        margin-bottom: 16px;
+    }
+
+    .eligibility-guide-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .eligibility-guide-item i {
+        color: #176da3;
+        font-size: 17px;
+    }
+
+    .eligibility-warning {
+        background: #fff8e9;
+        border: 1px solid #efdfb8;
+        border-radius: 11px;
+        padding: 20px;
+        color: #77551b;
+    }
+
+    .eligibility-warning h2 {
+        color: #77551b;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .eligibility-warning p {
+        font-size: 12px;
+        line-height: 1.8;
+        margin-bottom: 0;
+    }
+
+    /* Empty state */
+
+    .eligibility-empty {
+        text-align: center;
+        padding: 40px 20px;
+        color: #607387;
+    }
+
+    .eligibility-empty-icon {
+        display: grid;
+        place-items: center;
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: #edf3f8;
+        color: #8ca7bd;
+        font-size: 32px;
+        margin: 0 auto 17px;
+    }
+
+    .eligibility-empty h3 {
+        font-size: 17px;
+        font-weight: 700;
+        color: #0f2a43;
+    }
+
+    /* Pagination */
+
+    .eligibility-page .pagination {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .eligibility-page .page-link {
+        border-radius: 6px;
+        font-size: 12px;
+        color: #176da3;
+    }
+
+    .eligibility-page .page-item.active .page-link {
+        background: #176da3;
+        border-color: #176da3;
+        color: #ffffff;
+    }
+
+    /* Responsive design */
+
+    @media (max-width: 767px) {
+
+        .eligibility-header h1 {
+            font-size: 24px;
+        }
+
+        .eligibility-banner,
+        .eligibility-card-header,
+        .eligibility-card-body,
+        .eligibility-footer,
+        .eligibility-record,
+        .eligibility-decision-panel {
+            padding: 18px;
+        }
+
+        .eligibility-study-label {
+            width: 100%;
+        }
+
+        .eligibility-timeline {
+            padding-left: 20px;
+            margin-left: 5px;
+        }
+
+        .eligibility-record::before {
+            left: -29px;
+        }
+
+    }
+
+</style>
+@endpush
+
 @section('content')
-    @php
-        $statusLabels = [
-            'eligible' => 'Eligible',
-            'pending' => 'Pending Review',
-            'not_eligible' => 'Not Eligible',
-        ];
 
-        $statusColors = [
-            'eligible' => 'success',
-            'pending' => 'warning',
-            'not_eligible' => 'danger',
-        ];
-    @endphp
+@php
 
-    <header class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    $statusLabels = [
+        'eligible' => 'Eligible',
+        'pending' => 'Pending Review',
+        'not_eligible' => 'Not Eligible',
+    ];
+
+    $statusColors = [
+        'eligible' => 'success',
+        'pending' => 'warning',
+        'not_eligible' => 'danger',
+    ];
+
+    $statusIcons = [
+        'eligible' => 'check-circle',
+        'pending' => 'hourglass-split',
+        'not_eligible' => 'x-circle',
+    ];
+
+    $currentStatus = $latestReview?->status;
+
+    $currentLabel = $latestReview
+        ? ($statusLabels[$currentStatus] ?? 'Unknown Status')
+        : 'Not Reviewed';
+
+    $currentColor = $statusColors[$currentStatus]
+        ?? 'secondary';
+
+    $currentIcon = $statusIcons[$currentStatus]
+        ?? 'question-circle';
+
+@endphp
+
+<div class="eligibility-page">
+
+    {{-- Page heading --}}
+
+    <header class="eligibility-header">
+
         <div>
-            <h1 class="h2 fw-bold mb-1">Eligibility Review</h1>
+
+            <p class="eligibility-eyebrow">
+                CLINICAL WORKSPACE / STUDY ELIGIBILITY
+            </p>
+
+            <h1>Patient Eligibility Review</h1>
 
             <p class="text-secondary mb-0">
-                {{ $patient->full_name }}
-                · Code {{ $patient->study_code }}
+
+                Review and document patient eligibility
+                for participation in the research study.
+
             </p>
+
         </div>
 
         <a href="{{ route('patients.show', $patient) }}"
            class="btn btn-outline-secondary">
-            Patient Profile
+
+            <i class="bi bi-arrow-left me-1"></i>
+
+            Back to Patient Profile
+
         </a>
+
     </header>
 
-    <section class="card border-0 shadow-sm rounded-4 mb-4">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-3">Current Eligibility</h2>
+    {{-- Patient information banner --}}
 
-            @if ($latestReview)
-                <span class="badge text-bg-{{ $statusColors[$latestReview->status] ?? 'secondary' }}">
-                    {{ $statusLabels[$latestReview->status] ?? 'Unknown Status' }}
-                </span>
+    <section class="eligibility-banner">
 
-                <p class="text-secondary mt-3 mb-2">
-                    Reviewed by
-                    {{ $latestReview->reviewer?->name ?? 'Reviewer unavailable' }}
-                    on
-                    {{ $latestReview->reviewed_at?->format('d M Y, h:i A') ?? '—' }}
-                </p>
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-3">
 
-                @if ($latestReview->notes)
-                    <p class="mb-0" style="white-space: pre-wrap">{{ $latestReview->notes }}</p>
-                @endif
-            @else
-                <p class="text-secondary mb-0">
-                    No eligibility review has been recorded.
-                </p>
-            @endif
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="eligibility-avatar">
+
+                    {{ mb_strtoupper(mb_substr($patient->full_name, 0, 1)) }}
+
+                </div>
+
+                <div>
+
+                    <h2>{{ $patient->full_name }}</h2>
+
+                    <div class="eligibility-patient-code">
+
+                        Study Code: {{ $patient->study_code }}
+
+                    </div>
+
+                    <div class="eligibility-patient-code">
+
+                        Patient ID: #{{ $patient->patient_id }}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="eligibility-study-label">
+
+                <i class="bi bi-clipboard2-check me-1"></i>
+
+                Research Eligibility Assessment
+
+            </div>
+
         </div>
+
     </section>
 
-    @can('review-patient-eligibility')
-        <section class="card border-0 shadow-sm rounded-4 mb-4">
-            <div class="card-body p-4">
-                <h2 class="h5 mb-3">Record New Review</h2>
+    {{-- Current eligibility --}}
 
-                <p class="text-secondary">
-                    Record your decision using the approved study criteria.
-                    Each save adds a new entry to the review history.
-                </p>
+    <section class="eligibility-card">
 
-                <form method="POST"
-                      action="{{ route('patients.eligibility.store', $patient) }}">
-                    @csrf
+        <header class="eligibility-card-header">
 
-                    <div class="mb-3">
-                        <label for="status" class="form-label">
-                            Eligibility Decision
-                        </label>
+            <div class="d-flex align-items-center gap-3">
 
-                        <select id="status"
-                                name="status"
-                                class="form-select"
-                                required>
-                            @foreach ($statusLabels as $value => $label)
-                                <option value="{{ $value }}"
-                                        @selected(old('status', 'pending') === $value)>
-                                    {{ $label }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                <div class="eligibility-card-icon">
 
-                    <div class="mb-3">
-                        <label for="notes" class="form-label">
-                            Review Notes
-                        </label>
+                    <i class="bi bi-person-check"></i>
 
-                        <textarea id="notes"
-                                  name="notes"
-                                  class="form-control"
-                                  rows="5"
-                                  maxlength="10000"
-                                  aria-describedby="notes-help">{{ old('notes') }}</textarea>
+                </div>
 
-                        <div id="notes-help" class="form-text">
-                            An explanation is required for Not Eligible.
-                        </div>
-                    </div>
+                <div>
 
-                    <button type="submit" class="btn btn-primary">
-                        Save Eligibility Review
-                    </button>
-                </form>
-            </div>
-        </section>
-    @endcan
+                    <h2>Current Eligibility Status</h2>
 
-    <section class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-3">Review History</h2>
+                    <p class="small text-secondary mb-0">
 
-            @forelse ($reviews as $review)
-                <article class="border-bottom pb-3 mb-3">
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <span class="badge text-bg-{{ $statusColors[$review->status] ?? 'secondary' }}">
-                            {{ $statusLabels[$review->status] ?? 'Unknown Status' }}
-                        </span>
+                        Latest recorded eligibility review.
 
-                        <span class="text-secondary small">
-                            {{ $review->reviewed_at?->format('d M Y, h:i A') ?? '—' }}
-                        </span>
-                    </div>
-
-                    <p class="small text-secondary mt-2 mb-2">
-                        Reviewer:
-                        {{ $review->reviewer?->name ?? 'Reviewer unavailable' }}
                     </p>
 
-                    @if ($review->notes)
-                        <p class="mb-0" style="white-space: pre-wrap">{{ $review->notes }}</p>
-                    @else
-                        <p class="text-secondary mb-0">
-                            No notes recorded.
+                </div>
+
+            </div>
+
+        </header>
+
+        <div class="eligibility-card-body">
+
+            <div class="row g-4">
+
+                {{-- Current decision card --}}
+
+                <div class="col-md-5">
+
+                    <div class="eligibility-current">
+
+                        <div class="eligibility-current-icon eligibility-status-{{ $currentColor }}">
+
+                            <i class="bi bi-{{ $currentIcon }}"></i>
+
+                        </div>
+
+                        <p class="eligibility-current-label">
+
+                            Current Research Eligibility
+
                         </p>
-                    @endif
-                </article>
-            @empty
-                <p class="text-secondary mb-0">
-                    No reviews recorded.
-                </p>
-            @endforelse
+
+                        <h3 class="eligibility-current-title">
+
+                            {{ $currentLabel }}
+
+                        </h3>
+
+                        <span class="eligibility-status eligibility-status-{{ $currentColor }}">
+
+                            <i class="bi bi-{{ $currentIcon }}"></i>
+
+                            {{ $currentLabel }}
+
+                        </span>
+
+                        <p class="small text-secondary mt-3 mb-0">
+
+                            {{ $latestReview
+                                ? 'Based on the latest saved review.'
+                                : 'No eligibility review has been recorded.' }}
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                {{-- Reviewer information --}}
+
+                <div class="col-md-7">
+
+                    <div class="eligibility-detail">
+
+                        <div class="eligibility-detail-label">
+
+                            <i class="bi bi-person me-1"></i>
+
+                            Reviewed By
+
+                        </div>
+
+                        <div class="eligibility-detail-value">
+
+                            {{ $latestReview
+                                ? ($latestReview->reviewer?->name
+                                    ?? 'Reviewer unavailable')
+                                : 'Not recorded' }}
+
+                        </div>
+
+                    </div>
+
+                    <div class="eligibility-detail">
+
+                        <div class="eligibility-detail-label">
+
+                            <i class="bi bi-calendar-event me-1"></i>
+
+                            Review Date &amp; Time
+
+                        </div>
+
+                        <div class="eligibility-detail-value">
+
+                            {{ $latestReview?->reviewed_at?->format('d M Y, h:i A')
+                                ?? 'Not recorded' }}
+
+                        </div>
+
+                    </div>
+
+                    <div class="eligibility-detail">
+
+                        <div class="eligibility-detail-label">
+
+                            <i class="bi bi-journal-text me-1"></i>
+
+                            Latest Review Notes
+
+                        </div>
+
+                        <div class="eligibility-notes">{{ $latestReview?->notes ?: 'No review notes recorded.' }}</div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    {{-- Review instructions --}}
+
+    <div class="eligibility-notice">
+
+        <i class="bi bi-info-circle"></i>
+
+        <div>
+
+            <strong>Eligibility Review Instructions</strong>
+
+            <p class="mb-0 mt-1">
+
+                Record eligibility decisions using the approved
+                study criteria.
+
+                Each saved review creates a new entry in
+                the review history.
+
+                Eligibility decisions are recorded by authorized
+                reviewers and are not automatically determined
+                by this page.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    {{-- Validation errors --}}
+
+    @if ($errors->any())
+
+        <div class="alert alert-danger mb-4" role="alert">
+
+            <strong>Please correct the following errors:</strong>
+
+            <ul class="mb-0 mt-2">
+
+                @foreach ($errors->all() as $error)
+
+                    <li>{{ $error }}</li>
+
+                @endforeach
+
+            </ul>
+
+        </div>
+
+    @endif
+
+    {{-- Preserve original authorization gate --}}
+
+    @can('review-patient-eligibility')
+
+        <div class="row g-4">
+
+            {{-- New eligibility review form --}}
+
+            <div class="col-12 col-xl-9">
+
+                <section class="eligibility-card"
+                         id="new-eligibility-review">
+
+                    <header class="eligibility-card-header">
+
+                        <div class="d-flex align-items-center gap-3">
+
+                            <div class="eligibility-card-icon">
+
+                                <i class="bi bi-pencil-square"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h2>Record New Eligibility Review</h2>
+
+                                <p class="small text-secondary mb-0">
+
+                                    Document an authorized study eligibility decision.
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </header>
+
+                    <form
+                        id="eligibility-form"
+                        method="POST"
+                        action="{{ route('patients.eligibility.store', $patient) }}"
+                    >
+
+                        @csrf
+
+                        <div class="eligibility-card-body">
+
+                            {{-- Eligibility decision --}}
+
+                            <div class="eligibility-decision-panel">
+
+                                <label for="status"
+                                       class="form-label">
+
+                                    Eligibility Decision
+
+                                    <span class="text-danger">*</span>
+
+                                </label>
+
+                                <select
+                                    id="status"
+                                    name="status"
+                                    class="form-select @error('status') is-invalid @enderror"
+                                    required
+                                >
+
+                                    @foreach ($statusLabels as $value => $label)
+
+                                        <option
+                                            value="{{ $value }}"
+                                            @selected(old('status', 'pending') === $value)
+                                        >
+
+                                            {{ $label }}
+
+                                        </option>
+
+                                    @endforeach
+
+                                </select>
+
+                                @error('status')
+
+                                    <div class="invalid-feedback">
+
+                                        {{ $message }}
+
+                                    </div>
+
+                                @enderror
+
+                                {{-- Dynamic decision preview --}}
+
+                                <div class="eligibility-decision-preview">
+
+                                    <div class="small text-secondary mb-2">
+
+                                        Selected Decision — Not Yet Saved
+
+                                    </div>
+
+                                    <span
+                                        id="eligibility-preview"
+                                        class="eligibility-status eligibility-status-warning"
+                                        role="status"
+                                        aria-live="polite"
+                                    >
+
+                                        Pending Review
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                            {{-- Review notes --}}
+
+                            <div>
+
+                                <label for="notes"
+                                       class="form-label">
+
+                                    Review Notes
+
+                                    <span
+                                        id="eligibility-notes-required"
+                                        class="text-danger"
+                                        hidden
+                                    >*</span>
+
+                                </label>
+
+                                <textarea
+                                    id="notes"
+                                    name="notes"
+                                    class="form-control @error('notes') is-invalid @enderror"
+                                    rows="5"
+                                    maxlength="10000"
+                                    aria-describedby="notes-help"
+                                    placeholder="Document the review findings and reason for the eligibility decision"
+                                >{{ old('notes') }}</textarea>
+
+                                @error('notes')
+
+                                    <div class="invalid-feedback">
+
+                                        {{ $message }}
+
+                                    </div>
+
+                                @enderror
+
+                                <div
+                                    id="notes-help"
+                                    class="form-text"
+                                >
+
+                                    An explanation is required
+                                    for Not Eligible.
+
+                                </div>
+
+                                <div
+                                    id="eligibility-notes-count"
+                                    class="eligibility-character-count"
+                                >
+
+                                    0 / 10000
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        {{-- Save and cancel buttons --}}
+
+                        <div class="eligibility-footer">
+
+                            <span class="small text-secondary">
+
+                                <i class="bi bi-clock-history me-1"></i>
+
+                                Previous reviews will remain in the history.
+
+                            </span>
+
+                            <div class="d-flex flex-wrap gap-2">
+
+                                <a href="{{ route('patients.show', $patient) }}"
+                                   class="btn btn-outline-secondary">
+
+                                    <i class="bi bi-x-circle me-1"></i>
+
+                                    Cancel
+
+                                </a>
+
+                                <button
+                                    type="submit"
+                                    class="btn eligibility-save"
+                                >
+
+                                    <i class="bi bi-check-circle me-1"></i>
+
+                                    Save Eligibility Review
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </form>
+
+                </section>
+
+            </div>
+
+            {{-- Review guide sidebar --}}
+
+            <div class="col-12 col-xl-3">
+
+                <aside class="eligibility-guide">
+
+                    <h2>Decision Guide</h2>
+
+                    <div class="eligibility-guide-item">
+
+                        <i class="bi bi-check-circle text-success"></i>
+
+                        <div>
+
+                            <strong>Eligible</strong>
+
+                            <div>
+
+                                Record when the authorized reviewer
+                                determines that the approved study
+                                criteria are met.
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="eligibility-guide-item">
+
+                        <i class="bi bi-hourglass-split text-warning"></i>
+
+                        <div>
+
+                            <strong>Pending Review</strong>
+
+                            <div>
+
+                                Record when the eligibility
+                                assessment remains incomplete.
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="eligibility-guide-item">
+
+                        <i class="bi bi-x-circle text-danger"></i>
+
+                        <div>
+
+                            <strong>Not Eligible</strong>
+
+                            <div>
+
+                                Record the review decision
+                                and provide an explanation.
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </aside>
+
+                <aside class="eligibility-warning">
+
+                    <h2>
+
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+
+                        Important
+
+                    </h2>
+
+                    <p>
+
+                        Eligibility must be assessed against
+                        the approved research protocol.
+
+                        An eligibility decision is not a
+                        substitute for documented patient consent.
+
+                    </p>
+
+                </aside>
+
+            </div>
+
+        </div>
+
+    @else
+
+        <div class="alert alert-secondary mb-4">
+
+            <i class="bi bi-lock me-1"></i>
+
+            You can view existing eligibility records,
+            but your account is not authorized
+            to submit eligibility reviews.
+
+        </div>
+
+    @endcan
+
+    {{-- Eligibility review history --}}
+
+    <section class="eligibility-card"
+             id="eligibility-history">
+
+        <header class="eligibility-card-header">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="eligibility-card-icon">
+
+                    <i class="bi bi-clock-history"></i>
+
+                </div>
+
+                <div>
+
+                    <h2>Eligibility Review History</h2>
+
+                    <p class="small text-secondary mb-0">
+
+                        Review previously recorded eligibility decisions.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <span class="eligibility-count">
+
+                {{ $reviews->count() }} Reviews on This Page
+
+            </span>
+
+        </header>
+
+        <div class="eligibility-card-body">
+
+            @if ($reviews->isNotEmpty())
+
+                <div class="eligibility-timeline">
+
+                    @foreach ($reviews as $review)
+
+                        <article class="eligibility-record">
+
+                            {{-- Review status and date --}}
+
+                            <header class="eligibility-record-header">
+
+                                <span class="eligibility-status eligibility-status-{{ $statusColors[$review->status] ?? 'secondary' }}">
+
+                                    <i class="bi bi-{{ $statusIcons[$review->status] ?? 'question-circle' }}"></i>
+
+                                    {{ $statusLabels[$review->status]
+                                        ?? 'Unknown Status' }}
+
+                                </span>
+
+                                <span class="small text-secondary">
+
+                                    <i class="bi bi-calendar-event me-1"></i>
+
+                                    {{ $review->reviewed_at?->format('d M Y, h:i A')
+                                        ?? 'Date not recorded' }}
+
+                                </span>
+
+                            </header>
+
+                            {{-- Reviewer information --}}
+
+                            <div class="eligibility-detail-label">
+
+                                <i class="bi bi-person me-1"></i>
+
+                                Reviewer
+
+                            </div>
+
+                            <div class="eligibility-detail-value">
+
+                                {{ $review->reviewer?->name
+                                    ?? 'Reviewer unavailable' }}
+
+                            </div>
+
+                            {{-- Saved review notes --}}
+
+                            <div class="eligibility-record-notes">
+
+                                <div class="eligibility-detail-label">
+
+                                    <i class="bi bi-journal-text me-1"></i>
+
+                                    Review Notes
+
+                                </div>
+
+                                <div class="eligibility-notes">{{ $review->notes ?: 'No notes recorded.' }}</div>
+
+                            </div>
+
+                        </article>
+
+                    @endforeach
+
+                </div>
+
+            @else
+
+                <div class="eligibility-empty">
+
+                    <div class="eligibility-empty-icon">
+
+                        <i class="bi bi-clipboard2-check"></i>
+
+                    </div>
+
+                    <h3>No Eligibility Reviews Recorded</h3>
+
+                    <p>
+
+                        No eligibility decisions have
+                        been recorded for this patient.
+
+                    </p>
+
+                    @can('review-patient-eligibility')
+
+                        <a
+                            href="#new-eligibility-review"
+                            class="btn btn-outline-primary"
+                        >
+
+                            <i class="bi bi-plus-circle me-1"></i>
+
+                            Record First Review
+
+                        </a>
+
+                    @endcan
+
+                </div>
+
+            @endif
+
+            {{-- Preserve original pagination --}}
 
             @if ($reviews->hasPages())
-                <div class="mt-3">
+
+                <div class="mt-4">
+
                     {{ $reviews->links('pagination::bootstrap-5') }}
+
                 </div>
+
             @endif
+
         </div>
+
     </section>
+
+    {{-- Confidentiality notice --}}
+
+    <div class="small text-secondary text-center py-3">
+
+        <i class="bi bi-shield-lock me-1"></i>
+
+        Confidential research information — authorized access only.
+
+    </div>
+
+</div>
+
 @endsection
+
+@push('scripts')
+
+<script>
+
+    (() => {
+
+        const form = document.getElementById(
+            'eligibility-form'
+        );
+
+        const status = document.getElementById('status');
+
+        const notes = document.getElementById('notes');
+
+        const preview = document.getElementById(
+            'eligibility-preview'
+        );
+
+        const requiredMarker = document.getElementById(
+            'eligibility-notes-required'
+        );
+
+        const counter = document.getElementById(
+            'eligibility-notes-count'
+        );
+
+        if (
+            !form || !status || !notes ||
+            !preview || !requiredMarker || !counter
+        ) {
+            return;
+        }
+
+        const decisions = {
+
+            eligible: {
+                label: 'Eligible',
+                color: 'success'
+            },
+
+            pending: {
+                label: 'Pending Review',
+                color: 'warning'
+            },
+
+            not_eligible: {
+                label: 'Not Eligible',
+                color: 'danger'
+            }
+
+        };
+
+        /* Dynamic decision preview */
+
+        const updateDecision = () => {
+
+            const decision = decisions[status.value];
+
+            if (!decision) {
+                return;
+            }
+
+            preview.className =
+                'eligibility-status eligibility-status-' +
+                decision.color;
+
+            preview.textContent = decision.label;
+
+            const needsExplanation =
+                status.value === 'not_eligible';
+
+            notes.required = needsExplanation;
+
+            requiredMarker.hidden = !needsExplanation;
+
+        };
+
+        /* Character counter */
+
+        const updateCounter = () => {
+
+            counter.textContent =
+                notes.value.length + ' / 10000';
+
+        };
+
+        status.addEventListener(
+            'change',
+            updateDecision
+        );
+
+        notes.addEventListener(
+            'input',
+            updateCounter
+        );
+
+        /* Confirmation before saving */
+
+        form.addEventListener('submit', event => {
+
+            if (
+                status.value === 'not_eligible' &&
+                notes.value.trim() === ''
+            ) {
+
+                event.preventDefault();
+
+                notes.focus();
+
+                alert(
+                    'Please provide an explanation for the Not Eligible decision.'
+                );
+
+                return;
+
+            }
+
+            if (!window.confirm(
+                'Save this eligibility decision as a new review record?'
+            )) {
+
+                event.preventDefault();
+
+            }
+
+        });
+
+        updateDecision();
+
+        updateCounter();
+
+    })();
+
+</script>
+
+@endpush

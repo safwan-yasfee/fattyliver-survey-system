@@ -27,11 +27,16 @@ class AdverseEventController extends Controller
                 ->findOrFail($request->integer('event'))
             : null;
 
+        $safetyAssessment = $studyVisit->safetyAssessment()
+            ->with(['recordedBy', 'updatedBy'])
+            ->first();
+
         return view('patients.adverse-events', compact(
             'patient',
             'studyVisit',
             'events',
-            'event'
+            'event',
+            'safetyAssessment'
         ));
     }
 
@@ -64,7 +69,8 @@ class AdverseEventController extends Controller
     ): RedirectResponse {
         $studyVisit = $patient->visits()->findOrFail($visit);
 
-        $record = $studyVisit->adverseEvents()->findOrFail($event);
+        $record = $studyVisit->adverseEvents()
+            ->findOrFail($event);
 
         $record->update($this->validateEvent($request));
 

@@ -9,17 +9,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('consents', function (Blueprint $table) {
-            $table->id('consent_id');
+            $table->id();
 
             $table->foreignId('patient_id')
                 ->constrained('patients', 'patient_id');
 
             $table->foreignId('consent_version_id')
-                ->constrained('consent_versions', 'consent_version_id');
+                ->constrained('consent_versions', 'id');
 
             $table->foreignId('recorded_by')
                 ->nullable()
-                ->constrained('users', 'id');
+                ->constrained('users', 'id')
+                ->nullOnDelete();
 
             $table->dateTime('signed_at')->nullable();
             $table->dateTime('withdrawn_at')->nullable();

@@ -9,15 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('clinical_alerts', function (Blueprint $table) {
-            $table->string('alert_type', 100)->nullable();
-            $table->text('message')->nullable();
+            $table->string('alert_type', 100)->change();
 
             $table->foreignId('recorded_by')
                 ->nullable()
                 ->constrained('users', 'id')
                 ->nullOnDelete();
-
-            $table->timestamp('resolved_at')->nullable();
 
             $table->foreignId('resolved_by')
                 ->nullable()
@@ -35,10 +32,7 @@ return new class extends Migration
             $table->dropForeign(['resolved_by']);
 
             $table->dropColumn([
-                'alert_type',
-                'message',
                 'recorded_by',
-                'resolved_at',
                 'resolved_by',
                 'resolution_notes',
             ]);

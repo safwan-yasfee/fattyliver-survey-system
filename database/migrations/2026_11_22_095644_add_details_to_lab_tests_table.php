@@ -8,27 +8,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('lab_tests', function (Blueprint $table) {
-            $table->string('test_code', 30)->nullable()->unique();
-            $table->string('name')->nullable();
-            $table->string('unit', 50)->nullable();
-            $table->text('description')->nullable();
-            $table->boolean('is_active')->default(true);
-        });
+        if (!Schema::hasColumn('lab_tests', 'name')) {
+            Schema::table('lab_tests', function (Blueprint $table) {
+                $table->renameColumn('test_name', 'name');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('lab_tests', function (Blueprint $table) {
-            $table->dropUnique(['test_code']);
-
-            $table->dropColumn([
-                'test_code',
-                'name',
-                'unit',
-                'description',
-                'is_active',
-            ]);
-        });
+        if (
+            Schema::hasColumn('lab_tests', 'name') &&
+            !Schema::hasColumn('lab_tests', 'test_name')
+        ) {
+            Schema::table('lab_tests', function (Blueprint $table) {
+                $table->renameColumn('name', 'test_name');
+            });
+        }
     }
 };

@@ -1,0 +1,72 @@
+<div class="border-top pt-3 mt-3 mb-3">
+    <h4 class="h6 mb-3">Signed Documents</h4>
+
+    @forelse ($record->documents as $document)
+        <div class="d-flex justify-content-between align-items-start
+                    flex-wrap gap-2 border rounded p-3 mb-2">
+            <div style="overflow-wrap: anywhere">
+                <p class="fw-semibold mb-1">
+                    {{ $document->original_name }}
+                </p>
+
+                <p class="small text-secondary mb-0">
+                    {{ number_format($document->file_size / 1024, 1) }} KB
+                    <br>
+                    Uploaded:
+                    {{ $document->created_at?->format('d M Y H:i') }}
+                    <br>
+                    By:
+                    {{ $document->uploadedBy?->name ?? 'User unavailable' }}
+                </p>
+            </div>
+
+            <a href="{{ route('patients.consents.documents.download', [
+                $patient,
+                $record,
+                $document,
+            ]) }}"
+               class="btn btn-sm btn-outline-primary">
+                Download
+            </a>
+        </div>
+    @empty
+        <p class="text-secondary small">
+            No signed document uploaded.
+        </p>
+    @endforelse
+
+    @can('record-patient-consent')
+        @if ($record->signed_at)
+            <form method="POST"
+                  action="{{ route('patients.consents.documents.store', [$patient, $record]) }}"
+                  enctype="multipart/form-data"
+                  class="mt-3">
+                @csrf
+
+                <label for="signed_document_{{ $record->id }}"
+                       class="form-label">
+                    Upload Signed Consent
+                </label>
+
+                <input id="signed_document_{{ $record->id }}"
+                       name="signed_document"
+                       type="file"
+                       accept=".pdf,.jpg,.jpeg,.png"
+                       class="form-control"
+                       aria-describedby="document_help_{{ $record->id }}"
+                       required>
+
+                <div id="document_help_{{ $record->id }}"
+                     class="form-text">
+                    PDF, JPEG or PNG. Maximum 10 MB.
+                    Upload the signed document for this consent version.
+                </div>
+
+                <button type="submit"
+                        class="btn btn-outline-primary btn-sm mt-2">
+                    Upload Document
+                </button>
+            </form>
+        @endif
+    @endcan
+</div>

@@ -1,234 +1,1473 @@
+
 @extends('layouts.patients')
 
 @section('title', 'Treatment & Medication')
 
+@push('styles')
+<style>
+
+    /* ========================================
+       TREATMENT & MEDICATION PAGE
+    ======================================== */
+
+    .treatment-page {
+        color: #23384d;
+        font-size: 14px;
+    }
+
+    .treatment-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .treatment-header h1 {
+        font-size: 30px;
+        font-weight: 700;
+        color: #0f2a43;
+        margin-bottom: 6px;
+    }
+
+    .treatment-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        color: #176da3;
+        margin-bottom: 8px;
+    }
+
+    /* Patient identity banner */
+
+    .treatment-banner {
+        background: linear-gradient(120deg, #0f2a43, #205879);
+        padding: 26px;
+        border-radius: 14px;
+        color: #ffffff;
+        margin-bottom: 24px;
+    }
+
+    .treatment-avatar {
+        display: grid;
+        place-items: center;
+        width: 65px;
+        height: 65px;
+        flex-shrink: 0;
+        border-radius: 14px;
+        background: rgba(255,255,255,.15);
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    .treatment-banner h2 {
+        color: #ffffff;
+        font-size: 23px;
+        font-weight: 700;
+        margin-bottom: 6px;
+    }
+
+    .treatment-patient-code {
+        color: #c5dce9;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .treatment-visit {
+        background: rgba(255,255,255,.15);
+        border: 1px solid rgba(255,255,255,.25);
+        border-radius: 9px;
+        padding: 12px 18px;
+    }
+
+    .treatment-visit small {
+        display: block;
+        color: #c5dce9;
+        font-size: 11px;
+        margin-bottom: 5px;
+    }
+
+    /* Treatment statistic cards */
+
+    .treatment-stat {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: #ffffff;
+        border: 1px solid #e0e9ef;
+        border-radius: 12px;
+        padding: 20px;
+        height: 100%;
+        box-shadow: 0 4px 18px rgba(15,42,67,.05);
+    }
+
+    .treatment-stat-icon {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+        background: #eaf3fb;
+        color: #176da3;
+        border-radius: 10px;
+        font-size: 22px;
+    }
+
+    .treatment-stat-icon.green {
+        background: #e7f4ed;
+        color: #246d46;
+    }
+
+    .treatment-stat-icon.amber {
+        background: #fff3da;
+        color: #83570a;
+    }
+
+    .treatment-stat-icon.gray {
+        background: #edf1f5;
+        color: #64748b;
+    }
+
+    .treatment-stat-label {
+        font-size: 12px;
+        color: #607387;
+        margin-bottom: 5px;
+    }
+
+    .treatment-stat-value {
+        font-size: 28px;
+        color: #0f2a43;
+        font-weight: 700;
+        line-height: 1.2;
+        margin: 0;
+    }
+
+    /* Main content cards */
+
+    .treatment-card {
+        background: #ffffff;
+        border: 1px solid #e0e9ef;
+        border-radius: 14px;
+        box-shadow: 0 4px 20px rgba(15,42,67,.05);
+        margin-bottom: 24px;
+        scroll-margin-top: 100px;
+    }
+
+    .treatment-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 22px 24px;
+        border-bottom: 1px solid #e0e9ef;
+    }
+
+    .treatment-card-icon {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        flex-shrink: 0;
+        background: #eaf3fb;
+        color: #176da3;
+        border-radius: 11px;
+        font-size: 22px;
+    }
+
+    .treatment-card-header h2 {
+        font-size: 17px;
+        color: #0f2a43;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .treatment-card-body {
+        padding: 25px;
+    }
+
+    .treatment-section-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #176da3;
+        border-bottom: 1px solid #e0e9ef;
+        padding-bottom: 14px;
+        margin-bottom: 20px;
+    }
+
+    /* Information notice */
+
+    .treatment-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        background: #eef6fc;
+        border: 1px solid #d6e5f1;
+        border-left: 4px solid #176da3;
+        border-radius: 9px;
+        padding: 18px;
+        margin-bottom: 24px;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .treatment-notice i {
+        font-size: 22px;
+        color: #176da3;
+    }
+
+    /* Form fields */
+
+    .treatment-page .form-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 9px;
+    }
+
+    .treatment-page .form-control,
+    .treatment-page .form-select {
+        min-height: 46px;
+        border: 1px solid #d4dfe8;
+        border-radius: 8px;
+        padding: 11px 14px;
+        color: #23384d;
+        font-size: 13px;
+    }
+
+    .treatment-page .form-select {
+        padding-right: 35px;
+    }
+
+    .treatment-page .form-control:focus,
+    .treatment-page .form-select:focus {
+        border-color: #176da3;
+        box-shadow: 0 0 0 3px rgba(23,109,163,.10);
+    }
+
+    .treatment-page .is-invalid {
+        border-color: #c54848;
+    }
+
+    .treatment-page textarea.form-control {
+        min-height: 105px;
+        resize: vertical;
+    }
+
+    .treatment-page .form-text {
+        font-size: 11px;
+        color: #607387;
+        line-height: 1.7;
+        margin-top: 7px;
+    }
+
+    .treatment-page .invalid-feedback {
+        font-size: 12px;
+    }
+
+    .treatment-dose-panel {
+        background: #f8fafc;
+        border: 1px solid #e0e9ef;
+        border-radius: 11px;
+        padding: 20px;
+        margin-bottom: 26px;
+    }
+
+    /* Treatment statuses */
+
+    .treatment-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .treatment-active {
+        background: #e7f4ed;
+        color: #246d46;
+    }
+
+    .treatment-paused {
+        background: #fff3da;
+        color: #83570a;
+    }
+
+    .treatment-completed {
+        background: #eaf3fb;
+        color: #176da3;
+    }
+
+    .treatment-stopped {
+        background: #fceaea;
+        color: #ac3838;
+    }
+
+    .treatment-unknown {
+        background: #edf1f5;
+        color: #64748b;
+    }
+
+    .treatment-count {
+        display: inline-block;
+        background: #eaf3fb;
+        color: #176da3;
+        padding: 7px 13px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    /* Navigation */
+
+    .treatment-navigation {
+        background: #ffffff;
+        border: 1px solid #e0e9ef;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 24px;
+    }
+
+    .treatment-navigation a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 7px;
+        background: #eef4f9;
+        text-decoration: none;
+        color: #315d7d;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .treatment-navigation a:hover {
+        background: #eaf3fb;
+        color: #176da3;
+    }
+
+    /* Buttons */
+
+    .treatment-page .btn {
+        border-radius: 8px;
+        padding: 11px 17px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .treatment-page .btn-sm {
+        padding: 7px 11px;
+        font-size: 11px;
+    }
+
+    .treatment-save {
+        background: #24774b;
+        border: 1px solid #24774b;
+        color: #ffffff;
+    }
+
+    .treatment-save:hover {
+        background: #1d603d;
+        border-color: #1d603d;
+        color: #ffffff;
+    }
+
+    .treatment-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 22px 25px;
+        border-top: 1px solid #e0e9ef;
+        background: #f8fafc;
+        border-radius: 0 0 14px 14px;
+    }
+
+    /* Treatment table */
+
+    .treatment-table {
+        font-size: 13px;
+        margin-bottom: 0;
+        vertical-align: middle;
+    }
+
+    .treatment-table thead th {
+        background: #f3f7fa;
+        color: #607387;
+        font-size: 12px;
+        font-weight: 650;
+        white-space: nowrap;
+        padding: 14px;
+    }
+
+    .treatment-table tbody td {
+        padding: 16px 14px;
+        border-color: #e7edf3;
+        vertical-align: middle;
+    }
+
+    .medication-icon {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        background: #eaf3fb;
+        color: #176da3;
+        border-radius: 9px;
+        font-size: 18px;
+    }
+
+    .medication-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f2a43;
+        overflow-wrap: anywhere;
+    }
+
+    .medication-notes {
+        color: #607387;
+        font-size: 11px;
+        line-height: 1.7;
+        margin-top: 6px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        min-width: 120px;
+    }
+
+    .medication-dose {
+        color: #176da3;
+        font-weight: 700;
+    }
+
+    /* Empty state */
+
+    .treatment-empty {
+        padding: 45px 20px;
+        text-align: center;
+        color: #607387;
+    }
+
+    .treatment-empty-icon {
+        display: grid;
+        place-items: center;
+        width: 70px;
+        height: 70px;
+        margin: 0 auto 18px;
+        border-radius: 50%;
+        background: #edf3f8;
+        color: #8ca7bd;
+        font-size: 32px;
+    }
+
+    .treatment-empty h3 {
+        font-size: 17px;
+        font-weight: 700;
+        color: #0f2a43;
+    }
+
+    /* Responsive design */
+
+    @media (max-width: 767px) {
+
+        .treatment-header h1 {
+            font-size: 24px;
+        }
+
+        .treatment-banner,
+        .treatment-card-header,
+        .treatment-card-body,
+        .treatment-footer {
+            padding: 18px;
+        }
+
+        .treatment-visit {
+            width: 100%;
+        }
+
+    }
+
+</style>
+@endpush
+
 @section('content')
-    @php
-        $timePoints = [
-            'baseline' => 'Baseline',
-            'month_3' => '3 Months',
-            'month_6' => '6 Months',
-            'month_12' => '12 Months',
-        ];
 
-        $statuses = [
-            'active' => 'Active',
-            'paused' => 'Paused',
-            'completed' => 'Completed',
-            'stopped' => 'Stopped',
-        ];
+@php
 
-        $textFields = [
-            'dose' => 'Prescribed Dose',
-            'frequency' => 'Frequency',
-            'route' => 'Administration Route',
-        ];
-    @endphp
+    $timePoints = [
+        'baseline' => 'Baseline',
+        'month_3' => '3 Months',
+        'month_6' => '6 Months',
+        'month_12' => '12 Months',
+    ];
 
-    <header class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    $statuses = [
+        'active' => 'Active',
+        'paused' => 'Paused',
+        'completed' => 'Completed',
+        'stopped' => 'Stopped',
+    ];
+
+    $textFields = [
+
+        'dose' => [
+            'label' => 'Prescribed Dose',
+            'placeholder' => 'Enter prescribed dose and unit',
+            'icon' => 'capsule',
+        ],
+
+        'frequency' => [
+            'label' => 'Frequency',
+            'placeholder' => 'Enter prescribed frequency',
+            'icon' => 'clock',
+        ],
+
+        'route' => [
+            'label' => 'Administration Route',
+            'placeholder' => 'Enter prescribed route',
+            'icon' => 'arrow-right-circle',
+        ],
+
+    ];
+
+    $treatmentStats = [
+
+        [
+            'label' => 'Recorded Treatments',
+            'value' => $treatments->count(),
+            'icon' => 'capsule',
+            'color' => 'blue',
+        ],
+
+        [
+            'label' => 'Active Treatments',
+            'value' => $treatments->where('status', 'active')->count(),
+            'icon' => 'activity',
+            'color' => 'green',
+        ],
+
+        [
+            'label' => 'Paused Treatments',
+            'value' => $treatments->where('status', 'paused')->count(),
+            'icon' => 'pause-circle',
+            'color' => 'amber',
+        ],
+
+        [
+            'label' => 'Completed Treatments',
+            'value' => $treatments->where('status', 'completed')->count(),
+            'icon' => 'check-circle',
+            'color' => 'gray',
+        ],
+
+    ];
+
+@endphp
+
+<div class="treatment-page">
+
+    {{-- Page heading --}}
+
+    <header class="treatment-header">
+
         <div>
-            <h1 class="h2 fw-bold mb-1">Treatment &amp; Medication</h1>
+
+            <p class="treatment-eyebrow">
+
+                CLINICAL WORKSPACE / TREATMENT MANAGEMENT
+
+            </p>
+
+            <h1>Treatment &amp; Medication</h1>
 
             <p class="text-secondary mb-0">
-                {{ $patient->full_name }}
-                &middot; Code {{ $patient->study_code }}
-                &middot;
-                {{ $timePoints[$studyVisit->time_point] ?? $studyVisit->time_point }}
+
+                Record prescribed medications and monitor
+                treatment information.
+
             </p>
+
         </div>
 
-        <a href="{{ route('patients.show', $patient) }}" class="btn btn-outline-secondary">
-            Patient Profile
+        <a href="{{ route('patients.show', $patient) }}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+
+            Back to Patient Profile
+
         </a>
+
     </header>
 
-    <section class="card border-0 shadow-sm rounded-4 mb-4">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-2">
-                {{ $treatment ? 'Edit Treatment' : 'Add Treatment' }}
-            </h2>
+    {{-- Patient identity and study visit --}}
 
-            <p class="text-secondary mb-4">
-                Record medication details from the prescription.
-                Include the dose unit when entering the prescribed dose.
-            </p>
+    <section class="treatment-banner">
 
-            <form method="POST" action="{{ $treatment
-        ? route('patients.visits.treatments.update', [$patient, $studyVisit, $treatment])
-        : route('patients.visits.treatments.store', [$patient, $studyVisit]) }}">
-                @csrf
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-3">
 
-                @if ($treatment)
-                    @method('PUT')
-                @endif
+            <div class="d-flex align-items-center gap-3">
 
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label for="medication_name" class="form-label">
-                            Medication Name
-                        </label>
+                <div class="treatment-avatar">
 
-                        <input id="medication_name" name="medication_name" type="text" maxlength="255" class="form-control"
-                            value="{{ old('medication_name', $treatment?->medication_name) }}" required>
-                    </div>
+                    {{ mb_strtoupper(mb_substr($patient->full_name, 0, 1)) }}
 
-                    <div class="col-md-6">
-                        <label for="status" class="form-label">
-                            Treatment Status
-                        </label>
-
-                        <select id="status" name="status" class="form-select" required>
-                            <option value="">Select status</option>
-
-                            @foreach ($statuses as $value => $label)
-                                <option value="{{ $value }}" @selected(old('status', $treatment?->status) === $value)>
-                                    {{ $label }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    @foreach ($textFields as $field => $label)
-                        <div class="col-md-4">
-                            <label for="{{ $field }}" class="form-label">
-                                {{ $label }}
-                            </label>
-
-                            <input id="{{ $field }}" name="{{ $field }}" type="text"
-                                maxlength="{{ $field === 'route' ? 50 : 100 }}" class="form-control"
-                                value="{{ old($field, $treatment?->{$field}) }}">
-                        </div>
-                    @endforeach
-
-                    <div class="col-md-6">
-                        <label for="start_date" class="form-label">
-                            Start Date
-                        </label>
-
-                        <input id="start_date" name="start_date" type="date" class="form-control"
-                            value="{{ old('start_date', $treatment?->start_date?->format('Y-m-d')) }}" required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label for="end_date" class="form-label">
-                            End Date
-                        </label>
-
-                        <input id="end_date" name="end_date" type="date" class="form-control"
-                            value="{{ old('end_date', $treatment?->end_date?->format('Y-m-d')) }}">
-
-                        <div class="form-text">
-                            Leave blank if no end date is recorded.
-                        </div>
-                    </div>
-
-                    <div class="col-12">
-                        <label for="notes" class="form-label">
-                            Notes
-                        </label>
-
-                        <textarea id="notes" name="notes" rows="3" maxlength="10000"
-                            class="form-control">{{ old('notes', $treatment?->notes) }}</textarea>
-                    </div>
                 </div>
 
-                <div class="d-flex flex-wrap gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary">
-                        {{ $treatment ? 'Save Changes' : 'Save Treatment' }}
-                    </button>
+                <div>
 
-                    <a href="{{ route('patients.visits.treatments.index', [$patient, $studyVisit]) }}"
-                        class="btn btn-outline-secondary">
-                        {{ $treatment ? 'Cancel Edit' : 'Clear Form' }}
-                    </a>
+                    <h2>{{ $patient->full_name }}</h2>
+
+                    <div class="treatment-patient-code">
+
+                        Study Code: {{ $patient->study_code }}
+
+                    </div>
+
+                    <div class="treatment-patient-code">
+
+                        Patient ID: #{{ $patient->patient_id }}
+
+                    </div>
+
                 </div>
-            </form>
+
+            </div>
+
+            <div class="treatment-visit">
+
+                <small>
+
+                    <i class="bi bi-calendar-event me-1"></i>
+
+                    Study Visit
+
+                </small>
+
+                <strong>
+
+                    {{ $timePoints[$studyVisit->time_point]
+                        ?? $studyVisit->time_point }}
+
+                </strong>
+
+            </div>
+
         </div>
+
     </section>
 
-    <section class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-3">Recorded Treatments</h2>
+    {{-- Treatment summary cards --}}
+
+    <div class="row g-3 mb-4">
+
+        @foreach ($treatmentStats as $stat)
+
+            <div class="col-sm-6 col-xl-3">
+
+                <section class="treatment-stat">
+
+                    <div class="treatment-stat-icon {{ $stat['color'] }}">
+
+                        <i class="bi bi-{{ $stat['icon'] }}"></i>
+
+                    </div>
+
+                    <div>
+
+                        <p class="treatment-stat-label">
+
+                            {{ $stat['label'] }}
+
+                        </p>
+
+                        <p class="treatment-stat-value">
+
+                            {{ $stat['value'] }}
+
+                        </p>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        @endforeach
+
+    </div>
+
+    {{-- Internal navigation --}}
+
+    <nav class="treatment-navigation"
+         aria-label="Treatment record sections">
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <a href="#treatment-form">
+
+                <i class="bi bi-plus-circle"></i>
+
+                {{ $treatment ? 'Edit Treatment' : 'Add Treatment' }}
+
+            </a>
+
+            <a href="#recorded-treatments">
+
+                <i class="bi bi-list-check"></i>
+
+                Recorded Treatments
+
+            </a>
+
+        </div>
+
+    </nav>
+
+    {{-- Validation errors --}}
+
+    @if ($errors->any())
+
+        <div class="alert alert-danger mb-4" role="alert">
+
+            <strong>Please correct the following errors:</strong>
+
+            <ul class="mb-0 mt-2">
+
+                @foreach ($errors->all() as $error)
+
+                    <li>{{ $error }}</li>
+
+                @endforeach
+
+            </ul>
+
+        </div>
+
+    @endif
+
+    {{-- Medication recording instructions --}}
+
+    <div class="treatment-notice">
+
+        <i class="bi bi-info-circle"></i>
+
+        <div>
+
+            <strong>Medication Recording Instructions</strong>
+
+            <p class="mb-0 mt-1">
+
+                Record medication details from the prescription.
+                Include the dose unit when entering the prescribed dose.
+
+                This form records treatment information;
+                it does not generate prescriptions or
+                recommend medication dosages.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    {{-- Treatment form --}}
+
+    <section class="treatment-card"
+             id="treatment-form">
+
+        <header class="treatment-card-header">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="treatment-card-icon">
+
+                    <i class="bi bi-capsule"></i>
+
+                </div>
+
+                <div>
+
+                    <h2>
+
+                        {{ $treatment
+                            ? 'Edit Treatment'
+                            : 'Add New Treatment' }}
+
+                    </h2>
+
+                    <p class="small text-secondary mb-0">
+
+                        Enter the prescribed medication details.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            @if ($treatment)
+
+                <span class="treatment-count">
+
+                    <i class="bi bi-pencil-square me-1"></i>
+
+                    Editing Treatment
+
+                </span>
+
+            @endif
+
+        </header>
+
+        <form
+            method="POST"
+            action="{{ $treatment
+                ? route('patients.visits.treatments.update', [
+                    $patient, $studyVisit, $treatment
+                ])
+                : route('patients.visits.treatments.store', [
+                    $patient, $studyVisit
+                ]) }}"
+        >
+
+            @csrf
+
+            @if ($treatment)
+                @method('PUT')
+            @endif
+
+            <div class="treatment-card-body">
+
+                {{-- Medication information --}}
+
+                <h3 class="treatment-section-title">
+
+                    <i class="bi bi-capsule me-2"></i>
+
+                    Medication Information
+
+                </h3>
+
+                <div class="row g-4 mb-4">
+
+                    {{-- Medication name --}}
+
+                    <div class="col-md-6">
+
+                        <label for="medication_name"
+                               class="form-label">
+
+                            Medication Name
+
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <input
+                            id="medication_name"
+                            name="medication_name"
+                            type="text"
+                            maxlength="255"
+                            class="form-control @error('medication_name') is-invalid @enderror"
+                            value="{{ old('medication_name', $treatment?->medication_name) }}"
+                            placeholder="Enter prescribed medication name"
+                            required
+                        >
+
+                        @error('medication_name')
+
+                            <div class="invalid-feedback">
+
+                                {{ $message }}
+
+                            </div>
+
+                        @enderror
+
+                    </div>
+
+                    {{-- Treatment status --}}
+
+                    <div class="col-md-6">
+
+                        <label for="status"
+                               class="form-label">
+
+                            Treatment Status
+
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <select
+                            id="status"
+                            name="status"
+                            class="form-select @error('status') is-invalid @enderror"
+                            required
+                        >
+
+                            <option value="">
+
+                                Select treatment status
+
+                            </option>
+
+                            @foreach ($statuses as $value => $label)
+
+                                <option
+                                    value="{{ $value }}"
+                                    @selected(old('status', $treatment?->status) === $value)
+                                >
+
+                                    {{ $label }}
+
+                                </option>
+
+                            @endforeach
+
+                        </select>
+
+                        @error('status')
+
+                            <div class="invalid-feedback">
+
+                                {{ $message }}
+
+                            </div>
+
+                        @enderror
+
+                    </div>
+
+                </div>
+
+                {{-- Dose and administration --}}
+
+                <h3 class="treatment-section-title">
+
+                    <i class="bi bi-clipboard2-pulse me-2"></i>
+
+                    Dosage &amp; Administration
+
+                </h3>
+
+                <div class="treatment-dose-panel">
+
+                    <div class="row g-3">
+
+                        @foreach ($textFields as $field => $settings)
+
+                            <div class="col-md-4">
+
+                                <label for="{{ $field }}"
+                                       class="form-label">
+
+                                    <i class="bi bi-{{ $settings['icon'] }} me-1"></i>
+
+                                    {{ $settings['label'] }}
+
+                                </label>
+
+                                <input
+                                    id="{{ $field }}"
+                                    name="{{ $field }}"
+                                    type="text"
+                                    maxlength="{{ $field === 'route' ? 50 : 100 }}"
+                                    class="form-control @error($field) is-invalid @enderror"
+                                    value="{{ old($field, $treatment?->{$field}) }}"
+                                    placeholder="{{ $settings['placeholder'] }}"
+                                >
+
+                                @error($field)
+
+                                    <div class="invalid-feedback">
+
+                                        {{ $message }}
+
+                                    </div>
+
+                                @enderror
+
+                            </div>
+
+                        @endforeach
+
+                    </div>
+
+                    <div class="form-text mt-3">
+
+                        Record the dose, frequency and administration
+                        route exactly as prescribed.
+
+                    </div>
+
+                </div>
+
+                {{-- Treatment dates --}}
+
+                <h3 class="treatment-section-title">
+
+                    <i class="bi bi-calendar2-week me-2"></i>
+
+                    Treatment Duration
+
+                </h3>
+
+                <div class="row g-4 mb-4">
+
+                    <div class="col-md-6">
+
+                        <label for="start_date"
+                               class="form-label">
+
+                            Start Date
+
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <input
+                            id="start_date"
+                            name="start_date"
+                            type="date"
+                            class="form-control @error('start_date') is-invalid @enderror"
+                            value="{{ old(
+                                'start_date',
+                                $treatment?->start_date?->format('Y-m-d')
+                            ) }}"
+                            required
+                        >
+
+                        @error('start_date')
+
+                            <div class="invalid-feedback">
+
+                                {{ $message }}
+
+                            </div>
+
+                        @enderror
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label for="end_date"
+                               class="form-label">
+
+                            End Date
+
+                        </label>
+
+                        <input
+                            id="end_date"
+                            name="end_date"
+                            type="date"
+                            class="form-control @error('end_date') is-invalid @enderror"
+                            value="{{ old(
+                                'end_date',
+                                $treatment?->end_date?->format('Y-m-d')
+                            ) }}"
+                        >
+
+                        @error('end_date')
+
+                            <div class="invalid-feedback">
+
+                                {{ $message }}
+
+                            </div>
+
+                        @enderror
+
+                        <div class="form-text">
+
+                            Leave blank if no end date is recorded.
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {{-- Treatment notes --}}
+
+                <h3 class="treatment-section-title">
+
+                    <i class="bi bi-journal-text me-2"></i>
+
+                    Additional Treatment Information
+
+                </h3>
+
+                <label for="notes"
+                       class="form-label">
+
+                    Treatment Notes
+
+                </label>
+
+                <textarea
+                    id="notes"
+                    name="notes"
+                    rows="4"
+                    maxlength="10000"
+                    class="form-control @error('notes') is-invalid @enderror"
+                    placeholder="Enter relevant treatment observations"
+                >{{ old('notes', $treatment?->notes) }}</textarea>
+
+                @error('notes')
+
+                    <div class="invalid-feedback">
+
+                        {{ $message }}
+
+                    </div>
+
+                @enderror
+
+            </div>
+
+            {{-- Form action buttons --}}
+
+            <div class="treatment-footer">
+
+                <span class="small text-secondary">
+
+                    <span class="text-danger">*</span>
+
+                    Required fields
+
+                </span>
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <a href="{{ route('patients.visits.treatments.index', [$patient, $studyVisit]) }}"
+                       class="btn btn-outline-secondary">
+
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+
+                        {{ $treatment
+                            ? 'Cancel Edit'
+                            : 'Clear Form' }}
+
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="btn treatment-save"
+                    >
+
+                        <i class="bi bi-check-circle me-1"></i>
+
+                        {{ $treatment
+                            ? 'Save Changes'
+                            : 'Save Treatment' }}
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    {{-- Recorded treatment table --}}
+
+    <section class="treatment-card"
+             id="recorded-treatments">
+
+        <header class="treatment-card-header">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="treatment-card-icon">
+
+                    <i class="bi bi-list-check"></i>
+
+                </div>
+
+                <div>
+
+                    <h2>Recorded Treatments</h2>
+
+                    <p class="small text-secondary mb-0">
+
+                        Review medication records and adherence assessments.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <span class="treatment-count">
+
+                {{ $treatments->count() }} Treatments
+
+            </span>
+
+        </header>
+
+        <div class="treatment-card-body">
 
             <div class="table-responsive">
-                <table class="table align-middle">
+
+                <table class="table table-hover treatment-table">
+
                     <thead>
+
                         <tr>
+
                             <th scope="col">Medication</th>
+
                             <th scope="col">Dose</th>
+
                             <th scope="col">Frequency / Route</th>
-                            <th scope="col">Dates</th>
+
+                            <th scope="col">Treatment Dates</th>
+
                             <th scope="col">Status</th>
+
                             <th scope="col">Recorded By</th>
-                            <th scope="col">Action</th>
+
+                            <th scope="col">Actions</th>
+
                         </tr>
+
                     </thead>
 
                     <tbody>
+
                         @forelse ($treatments as $record)
-                                            <tr>
-                                                <td>
-                                                    <div class="fw-semibold">
-                                                        {{ $record->medication_name }}
-                                                    </div>
 
-                                                    @if ($record->notes)
-                                                        <div class="small text-secondary">
-                                                            {{ $record->notes }}
-                                                        </div>
-                                                    @endif
-                                                </td>
+                            @php
 
-                                                <td>{{ $record->dose ?? '—' }}</td>
+                                $statusClass = array_key_exists(
+                                    $record->status ?? '',
+                                    $statuses
+                                )
+                                    ? $record->status
+                                    : 'unknown';
 
-                                                <td>
-                                                    {{ $record->frequency ?? '—' }}
-                                                    <div class="small text-secondary">
-                                                        {{ $record->route ?? '—' }}
-                                                    </div>
-                                                </td>
+                            @endphp
 
-                                                <td>
-                                                    {{ $record->start_date?->format('d M Y') ?? '—' }}
-                                                    <div class="small text-secondary">
-                                                        End:
-                                                        {{ $record->end_date?->format('d M Y') ?? 'Not recorded' }}
-                                                    </div>
-                                                </td>
-
-                                                <td>
-                                                    {{ $statuses[$record->status] ?? 'Not recorded' }}
-                                                </td>
-
-                                                <td>
-                                                    {{ $record->recordedBy?->name ?? 'Unavailable' }}
-                                                </td>
-
-                                                <td>
-                                                    <a href="{{ route('patients.visits.treatments.index', [
-                                'patient' => $patient,
-                                'visit' => $studyVisit->getKey(),
-                                'treatment' => $record->id,
-                            ]) }}" class="btn btn-sm btn-outline-primary">
-                                                        Edit
-                                                    </a>
-
-                                                    <a href="{{ route('patients.visits.treatments.adherence.edit', [$patient, $studyVisit, $record]) }}"
-                                                        class="btn btn-sm btn-outline-success">
-                                                        Adherence
-                                                    </a>
-                                                </td>
-                                            </tr>
-                        @empty
                             <tr>
-                                <td colspan="7" class="text-center py-4">
-                                    No treatment records for this visit.
+
+                                {{-- Medication name --}}
+
+                                <td>
+
+                                    <div class="d-flex align-items-start gap-2">
+
+                                        <div class="medication-icon">
+
+                                            <i class="bi bi-capsule"></i>
+
+                                        </div>
+
+                                        <div>
+
+                                            <div class="medication-name">
+
+                                                {{ $record->medication_name }}
+
+                                            </div>
+
+                                            @if ($record->notes)
+
+                                                <div class="medication-notes">{{ $record->notes }}</div>
+
+                                            @endif
+
+                                        </div>
+
+                                    </div>
+
                                 </td>
+
+                                {{-- Prescribed dose --}}
+
+                                <td>
+
+                                    <span class="medication-dose">
+
+                                        {{ $record->dose ?? '—' }}
+
+                                    </span>
+
+                                </td>
+
+                                {{-- Frequency and route --}}
+
+                                <td>
+
+                                    {{ $record->frequency ?? '—' }}
+
+                                    <div class="small text-secondary mt-1">
+
+                                        {{ $record->route ?? '—' }}
+
+                                    </div>
+
+                                </td>
+
+                                {{-- Treatment dates --}}
+
+                                <td>
+
+                                    <div>
+
+                                        Start:
+
+                                        {{ $record->start_date?->format('d M Y') ?? '—' }}
+
+                                    </div>
+
+                                    <div class="small text-secondary mt-1">
+
+                                        End:
+
+                                        {{ $record->end_date?->format('d M Y')
+                                            ?? 'Not recorded' }}
+
+                                    </div>
+
+                                </td>
+
+                                {{-- Treatment status --}}
+
+                                <td>
+
+                                    <span class="treatment-status treatment-{{ $statusClass }}">
+
+                                        {{ $statuses[$record->status]
+                                            ?? 'Not recorded' }}
+
+                                    </span>
+
+                                </td>
+
+                                {{-- Recorded by --}}
+
+                                <td>
+
+                                    {{ $record->recordedBy?->name
+                                        ?? 'Unavailable' }}
+
+                                </td>
+
+                                {{-- Record actions --}}
+
+                                <td>
+
+                                    <div class="d-flex flex-wrap gap-2">
+
+                                        <a
+                                            href="{{ route('patients.visits.treatments.index', [
+                                                'patient' => $patient,
+                                                'visit' => $studyVisit->getKey(),
+                                                'treatment' => $record->id,
+                                            ]) }}#treatment-form"
+                                            class="btn btn-sm btn-outline-primary"
+                                        >
+
+                                            <i class="bi bi-pencil-square me-1"></i>
+
+                                            Edit
+
+                                        </a>
+
+                                        <a
+                                            href="{{ route('patients.visits.treatments.adherence.edit', [
+                                                $patient,
+                                                $studyVisit,
+                                                $record
+                                            ]) }}"
+                                            class="btn btn-sm btn-outline-success"
+                                        >
+
+                                            <i class="bi bi-clipboard2-check me-1"></i>
+
+                                            Adherence
+
+                                        </a>
+
+                                    </div>
+
+                                </td>
+
                             </tr>
+
+                        @empty
+
+                            <tr>
+
+                                <td colspan="7">
+
+                                    <div class="treatment-empty">
+
+                                        <div class="treatment-empty-icon">
+
+                                            <i class="bi bi-capsule"></i>
+
+                                        </div>
+
+                                        <h3>No Treatment Records</h3>
+
+                                        <p>
+
+                                            No treatments have been
+                                            recorded for this visit.
+
+                                        </p>
+
+                                        <a href="#treatment-form"
+                                           class="btn btn-outline-primary">
+
+                                            <i class="bi bi-plus-circle me-1"></i>
+
+                                            Add First Treatment
+
+                                        </a>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
                         @endforelse
+
                     </tbody>
+
                 </table>
+
             </div>
+
         </div>
+
     </section>
+
+    {{-- Confidentiality notice --}}
+
+    <div class="small text-secondary text-center py-3">
+
+        <i class="bi bi-shield-lock me-1"></i>
+
+        Confidential treatment information — authorized access only.
+
+    </div>
+
+</div>
+
 @endsection

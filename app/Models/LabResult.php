@@ -12,6 +12,7 @@ class LabResult extends Model
         'result_value',
         'result_text',
         'unit',
+        'reference_upper_limit',
         'tested_at',
         'notes',
     ];
@@ -20,6 +21,7 @@ class LabResult extends Model
     {
         return [
             'result_value' => 'decimal:4',
+            'reference_upper_limit' => 'decimal:4',
             'tested_at' => 'date',
         ];
     }

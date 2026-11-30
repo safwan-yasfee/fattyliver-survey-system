@@ -1,0 +1,488 @@
+
+@extends('layouts.patients')
+@section('title', 'Audit Log')
+
+@section('content')
+
+@php
+    $summaryCards = [
+        [
+            'label' => 'Total Activities',
+            'value' => $statistics['total'],
+            'icon' => 'activity',
+            'color' => 'primary',
+        ],
+        [
+            'label' => "Today's Activities",
+            'value' => $statistics['today'],
+            'icon' => 'calendar-event',
+            'color' => 'info',
+        ],
+        [
+            'label' => 'Created Records',
+            'value' => $statistics['creates'],
+            'icon' => 'plus-circle',
+            'color' => 'success',
+        ],
+        [
+            'label' => 'Updated Records',
+            'value' => $statistics['updates'],
+            'icon' => 'pencil-square',
+            'color' => 'warning',
+        ],
+    ];
+@endphp
+
+<div class="modern-page">
+
+    {{-- Page Header --}}
+    <header class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <p class="page-eyebrow mb-2">
+                ADMINISTRATION / ACTIVITY MONITORING
+            </p>
+
+            <h1 class="page-title mb-1">Audit Log</h1>
+
+            <p class="text-secondary mb-0">
+                Monitor staff activities and recorded system changes.
+            </p>
+        </div>
+
+        <a href="{{ route('dashboard') }}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Dashboard
+        </a>
+
+    </header>
+
+    {{-- Security Banner --}}
+    <div class="modern-banner mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+        <div>
+            <h2 class="h4 fw-bold text-white">
+                <i class="bi bi-shield-check me-2"></i>
+                System Activity Monitoring
+            </h2>
+
+            <p class="text-white-50 mb-0">
+                Review recorded activities and maintain accountability.
+            </p>
+        </div>
+
+        <span class="badge bg-light text-dark">
+            <i class="bi bi-lock me-1"></i>
+            Admin Only · Read Only
+        </span>
+
+    </div>
+
+    {{-- Statistics Cards --}}
+    <div class="row g-3 mb-4">
+
+        @foreach ($summaryCards as $card)
+
+            <div class="col-sm-6 col-xl-3">
+                <section class="modern-card h-100">
+
+                    <div class="bg-{{ $card['color'] }} bg-opacity-10
+                                text-{{ $card['color'] }}
+                                rounded-3 d-inline-flex p-3 mb-3">
+
+                        <i class="bi bi-{{ $card['icon'] }} fs-4"></i>
+
+                    </div>
+
+                    <p class="small text-secondary mb-1">
+                        {{ $card['label'] }}
+                    </p>
+
+                    <h2 class="h3 fw-bold mb-0">
+                        {{ number_format($card['value']) }}
+                    </h2>
+
+                </section>
+            </div>
+
+        @endforeach
+
+    </div>
+
+    {{-- Activity Filters --}}
+    <section class="modern-card mb-4">
+
+        <h2 class="section-title">
+            <i class="bi bi-funnel me-1"></i>
+            Filter Activities
+        </h2>
+
+        <p class="small text-secondary">
+            Search and filter audit records by user, action or date.
+        </p>
+
+        <form method="GET"
+              action="{{ route('study-ui.admin.audit') }}">
+
+            <div class="row g-3">
+
+                {{-- Search --}}
+                <div class="col-lg-4">
+
+                    <label for="search" class="form-label">
+                        Search Records
+                    </label>
+
+                    <input type="search"
+                           id="search"
+                           name="search"
+                           class="form-control @error('search') is-invalid @enderror"
+                           maxlength="100"
+                           value="{{ $filters['search'] ?? '' }}"
+                           placeholder="User, action or record ID">
+
+                    @error('search')
+                        <div class="invalid-feedback">
+                            {{ $message }}
+                        </div>
+                    @enderror
+
+                </div>
+
+                {{-- User Filter --}}
+                <div class="col-md-6 col-lg-4">
+
+                    <label for="user_id" class="form-label">
+                        User
+                    </label>
+
+                    <select id="user_id"
+                            name="user_id"
+                            class="form-select @error('user_id') is-invalid @enderror">
+
+                        <option value="">All Users</option>
+
+                        @foreach ($users as $user)
+
+                            <option value="{{ $user->id }}"
+                                @selected(
+                                    (string) ($filters['user_id'] ?? '') ===
+                                    (string) $user->id
+                                )>
+
+                                {{ $user->name }}
+
+                            </option>
+
+                        @endforeach
+
+                    </select>
+
+                    @error('user_id')
+                        <div class="invalid-feedback">
+                            {{ $message }}
+                        </div>
+                    @enderror
+
+                </div>
+
+                {{-- Action Filter --}}
+                <div class="col-md-6 col-lg-4">
+
+                    <label for="action" class="form-label">
+                        Action
+                    </label>
+
+                    <select id="action"
+                            name="action"
+                            class="form-select @error('action') is-invalid @enderror">
+
+                        <option value="">All Actions</option>
+
+                        @foreach ($actions as $action)
+
+                            <option value="{{ $action }}"
+                                @selected(
+                                    strtolower($filters['action'] ?? '') ===
+                                    $action
+                                )>
+
+                                {{ ucwords(str_replace('_', ' ', $action)) }}
+
+                            </option>
+
+                        @endforeach
+
+                    </select>
+
+                    @error('action')
+                        <div class="invalid-feedback">
+                            {{ $message }}
+                        </div>
+                    @enderror
+
+                </div>
+
+                {{-- Start Date --}}
+                <div class="col-md-4">
+
+                    <label for="from" class="form-label">
+                        From Date
+                    </label>
+
+                    <input type="date"
+                           id="from"
+                           name="from"
+                           class="form-control @error('from') is-invalid @enderror"
+                           value="{{ $filters['from'] ?? '' }}">
+
+                    @error('from')
+                        <div class="invalid-feedback">
+                            {{ $message }}
+                        </div>
+                    @enderror
+
+                </div>
+
+                {{-- End Date --}}
+                <div class="col-md-4">
+
+                    <label for="to" class="form-label">
+                        To Date
+                    </label>
+
+                    <input type="date"
+                           id="to"
+                           name="to"
+                           class="form-control @error('to') is-invalid @enderror"
+                           value="{{ $filters['to'] ?? '' }}">
+
+                    @error('to')
+                        <div class="invalid-feedback">
+                            {{ $message }}
+                        </div>
+                    @enderror
+
+                </div>
+
+                {{-- Filter Buttons --}}
+                <div class="col-md-4 d-flex align-items-end gap-2">
+
+                    <button type="submit"
+                            class="btn btn-primary flex-grow-1">
+
+                        <i class="bi bi-search me-1"></i>
+                        Apply Filters
+
+                    </button>
+
+                    <a href="{{ route('study-ui.admin.audit') }}"
+                       class="btn btn-outline-secondary">
+
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                        Reset
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    {{-- Audit Activity Table --}}
+    <section class="modern-card mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+
+            <div>
+                <h2 class="section-title mb-1">
+                    <i class="bi bi-clock-history me-1"></i>
+                    Activity History
+                </h2>
+
+                <p class="small text-secondary mb-0">
+                    Recorded system activities, newest first.
+                </p>
+            </div>
+
+            <span class="badge text-bg-light">
+                {{ number_format($logs->total()) }} Records
+            </span>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Log ID</th>
+                        <th>Date & Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Record Type</th>
+                        <th>Record ID</th>
+                        <th>Changed Fields</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @forelse ($logs as $log)
+
+                        @php
+                            $action = strtolower($log->action);
+
+                            $badgeColor = match ($action) {
+                                'create' => 'success',
+                                'update' => 'primary',
+                                'delete', 'archive' => 'danger',
+                                'restore' => 'info',
+                                'login', 'logout' => 'secondary',
+                                'export_pdf', 'export_excel' => 'warning',
+                                default => 'secondary',
+                            };
+
+                            $fields = is_array($log->field_names)
+                                ? $log->field_names
+                                : [];
+                        @endphp
+
+                        <tr>
+
+                            <td class="fw-medium">
+                                #{{ $log->id }}
+                            </td>
+
+                            <td>
+                                <div class="fw-medium">
+                                    {{ $log->created_at?->format('d M Y') ?? '—' }}
+                                </div>
+
+                                <small class="text-secondary">
+                                    {{ $log->created_at?->format('h:i:s A') ?? '' }}
+                                </small>
+                            </td>
+
+                            <td>
+
+                                <div class="d-flex align-items-center gap-2">
+
+                                    <i class="bi bi-person-circle fs-4 text-secondary"></i>
+
+                                    <div>
+                                        <div class="fw-medium">
+                                            {{ $log->user?->name ?? 'System / Former Staff' }}
+                                        </div>
+
+                                        <small class="text-secondary">
+                                            {{ $log->user_id
+                                                ? 'User #' . $log->user_id
+                                                : 'User unavailable' }}
+                                        </small>
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                            <td>
+
+                                <span class="badge text-bg-{{ $badgeColor }}">
+
+                                    {{ ucwords(str_replace('_', ' ', $action)) }}
+
+                                </span>
+
+                            </td>
+
+                            <td>
+                                {{ $log->subject_type }}
+                            </td>
+
+                            <td>
+                                {{ $log->subject_id ?? '—' }}
+                            </td>
+
+                            <td style="min-width: 180px;">
+
+                                @forelse ($fields as $field)
+
+                                    <span class="badge bg-light text-dark border mb-1">
+
+                                        {{ $field }}
+
+                                    </span>
+
+                                @empty
+
+                                    <span class="text-secondary">—</span>
+
+                                @endforelse
+
+                            </td>
+
+                        </tr>
+
+                    @empty
+
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+
+                                <i class="bi bi-clipboard2-data fs-1 text-secondary d-block mb-3"></i>
+
+                                <h3 class="h6 fw-bold">
+                                    No Activity Records Found
+                                </h3>
+
+                                <p class="small text-secondary mb-0">
+                                    No audit activities match the selected filters.
+                                </p>
+
+                            </td>
+                        </tr>
+
+                    @endforelse
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {{-- Pagination --}}
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3">
+
+            <small class="text-secondary">
+                Showing {{ $logs->firstItem() ?? 0 }}
+                to {{ $logs->lastItem() ?? 0 }}
+                of {{ $logs->total() }} records
+            </small>
+
+            <div>
+                {{ $logs->links('pagination::bootstrap-5') }}
+            </div>
+
+        </div>
+
+    </section>
+
+    {{-- Security Notice --}}
+    <div class="alert alert-light border small">
+
+        <i class="bi bi-shield-lock me-1"></i>
+
+        Audit records are read-only through this interface.
+        Changed field names are displayed without exposing
+        previous or updated clinical values.
+
+    </div>
+
+</div>
+
+@endsection

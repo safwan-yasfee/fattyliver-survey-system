@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('fibrosis_scores', function (Blueprint $table) {
-            $table->id('fibrosis_score_id');
+            $table->id();
 
             $table->foreignId('visit_id')
                 ->unique()

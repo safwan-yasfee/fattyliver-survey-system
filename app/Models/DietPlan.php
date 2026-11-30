@@ -9,6 +9,7 @@ class DietPlan extends Model
 {
     protected $fillable = [
         'counselling_date',
+        'diet_category',
         'diet_advice',
         'exercise_advice',
         'goals',

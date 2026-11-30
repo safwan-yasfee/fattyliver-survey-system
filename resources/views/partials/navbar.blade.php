@@ -1,5 +1,14 @@
 @php
     $viewer = auth()->user();
+
+    $searchValue = request()->routeIs('patients.index')
+        && is_string(request('search'))
+            ? request('search')
+            : '';
+
+    $initial = \Illuminate\Support\Str::upper(
+        \Illuminate\Support\Str::substr($viewer?->name ?? 'U', 0, 1)
+    );
 @endphp
 
 <header class="ehr-topbar">
@@ -26,7 +35,7 @@
                name="search"
                type="search"
                maxlength="255"
-               value="{{ request()->routeIs('patients.index') ? request('search') : '' }}"
+               value="{{ $searchValue }}"
                placeholder="Search patients by code, name or phone">
 
         <button type="submit" class="search-submit">
@@ -42,6 +51,7 @@
 
         <div class="dropdown">
             <button class="btn icon-button notification-button"
+                    id="clinical-alert-menu"
                     type="button"
                     data-bs-toggle="dropdown"
                     aria-expanded="false"
@@ -49,15 +59,19 @@
                 <i class="bi bi-bell" aria-hidden="true"></i>
 
                 @if (isset($openAlertCount) && $openAlertCount > 0)
-                    <span class="notification-dot"></span>
+                    <span class="notification-dot" aria-hidden="true"></span>
+                    <span class="visually-hidden">
+                        {{ $openAlertCount }} open alerts
+                    </span>
                 @endif
             </button>
 
-            <div class="dropdown-menu dropdown-menu-end notification-menu">
-                <h2 class="dropdown-header">Clinical alerts</h2>
+            <div class="dropdown-menu dropdown-menu-end notification-menu"
+                 aria-labelledby="clinical-alert-menu">
+                <h2 class="dropdown-header">Clinical Alerts</h2>
 
                 @if (isset($openAlertCount))
-                    <p class="px-3 small text-secondary">
+                    <p class="px-3 mb-2 small text-secondary">
                         {{ $openAlertCount }} open alerts
                     </p>
                 @endif
@@ -72,29 +86,34 @@
 
         <div class="dropdown">
             <button class="doctor-menu dropdown-toggle"
+                    id="staff-account-menu"
                     type="button"
                     data-bs-toggle="dropdown"
-                    aria-expanded="false">
-                <span class="doctor-avatar">
-                    <i class="bi bi-person" aria-hidden="true"></i>
+                    aria-expanded="false"
+                    aria-label="Open account menu">
+                <span class="doctor-avatar" aria-hidden="true">
+                    {{ $initial }}
                 </span>
 
                 <span class="doctor-summary">
-                    <strong>{{ $viewer->name }}</strong>
-                    <small>{{ $viewer->role?->name ?? 'Clinical team' }}</small>
+                    <strong>{{ $viewer?->name ?? 'Staff' }}</strong>
+                    <small>{{ $viewer?->role?->name ?? 'Clinical team' }}</small>
                 </span>
             </button>
 
-            <div class="dropdown-menu dropdown-menu-end">
+            <div class="dropdown-menu dropdown-menu-end"
+                 aria-labelledby="staff-account-menu">
                 <div class="px-3 py-2">
-                    <strong class="d-block">{{ $viewer->name }}</strong>
+                    <strong class="d-block">
+                        {{ $viewer?->name }}
+                    </strong>
 
-                    <small class="text-secondary">
-                        {{ $viewer->email }}
+                    <small class="d-block text-secondary account-email">
+                        {{ $viewer?->email }}
                     </small>
 
                     <small class="d-block text-secondary">
-                        {{ $viewer->role?->name ?? 'Clinical team' }}
+                        {{ $viewer?->role?->name ?? 'Clinical team' }}
                     </small>
                 </div>
 
@@ -106,7 +125,7 @@
                     <button class="dropdown-item" type="submit">
                         <i class="bi bi-box-arrow-right me-2"
                            aria-hidden="true"></i>
-                        Sign out
+                        Sign Out
                     </button>
                 </form>
             </div>

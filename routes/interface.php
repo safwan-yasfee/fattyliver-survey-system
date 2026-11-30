@@ -1,11 +1,10 @@
+
 <?php
 
 use App\Http\Controllers\InterfaceController;
 use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\Route;
 
-// Uses the authentication, active-account middleware and Gate
-// already present in your project.
 Route::middleware([
     'auth:web',
     EnsureActiveAccount::class,
@@ -14,6 +13,7 @@ Route::middleware([
     ->prefix('interface')
     ->name('interface.')
     ->group(function () {
+
         Route::get('/clinical', [
             InterfaceController::class,
             'clinical',
@@ -23,7 +23,7 @@ Route::middleware([
             InterfaceController::class,
             'patient',
         ])
-            ->where('patient', 'P-[0-9]{4}')
+            ->whereNumber('patient')
             ->name('patient');
 
         Route::get('/research', [
@@ -40,4 +40,5 @@ Route::middleware([
             InterfaceController::class,
             'pdf',
         ])->name('research.pdf');
+
     });

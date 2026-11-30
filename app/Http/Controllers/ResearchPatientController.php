@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Patient;
+use App\Services\ResearchVisitExport;
+use App\Services\VisitCalculations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -68,7 +70,7 @@ class ResearchPatientController extends Controller
                             ? ($review->status ?? 'unknown')
                             : 'unreviewed';
 
-                        if (! $latestConsent || ! $latestConsent->signed_at) {
+                        if (!$latestConsent || !$latestConsent->signed_at) {
                             $consentStatus = 'not_recorded';
                         } elseif ($latestConsent->withdrawn_at) {
                             $consentStatus = 'withdrawn';
@@ -97,6 +99,203 @@ class ResearchPatientController extends Controller
             [
                 'Content-Type' => 'text/csv; charset=UTF-8',
                 'Cache-Control' => 'no-store',
+            ]
+        );
+    }
+
+
+    public function scores(Patient $patient): View
+    {
+        Gate::authorize('view-patient-records');
+
+        $visits = $patient->visits()
+            ->whereIn('time_point', ['baseline', 'month_12'])
+            ->with([
+                'vitals',
+                'labResults.labTest',
+                'recordedFibrosisScore',
+            ])
+            ->get()
+            ->keyBy('time_point');
+
+        $baselineVisit = $visits->get('baseline');
+        $month12Visit = $visits->get('month_12');
+
+        $baseline = $baselineVisit
+            ? VisitCalculations::forVisit($patient, $baselineVisit)
+            : [];
+
+        $month12 = $month12Visit
+            ? VisitCalculations::forVisit($patient, $month12Visit)
+            : [];
+
+        $rows = [];
+
+        foreach ([
+            'fib4' => ['FIB-4', 2],
+            'apri' => ['APRI', 2],
+            'nfs' => ['NFS', 3],
+        ] as $key => [$label, $precision]) {
+            $rows[] = [
+                'label' => $label,
+                'precision' => $precision,
+                'baseline' => $baseline[$key] ?? null,
+                'month12' => $month12[$key] ?? null,
+                'baseline_date' => $baseline[$key . '_date'] ?? null,
+                'month12_date' => $month12[$key . '_date'] ?? null,
+                'baseline_note' => $baseline[$key . '_message']
+                    ?? 'Baseline visit not scheduled.',
+                'month12_note' => $month12[$key . '_message']
+                    ?? '12-month visit not scheduled.',
+                'method' => 'Calculated',
+            ];
+        }
+
+        $baselineFast = $baselineVisit?->recordedFibrosisScore;
+        $month12Fast = $month12Visit?->recordedFibrosisScore;
+
+        $rows[] = [
+            'label' => 'FAST',
+            'precision' => 5,
+            'baseline' => $baselineFast?->fast_score,
+            'month12' => $month12Fast?->fast_score,
+            'baseline_date' =>
+                $baselineFast?->fast_assessment_date?->format('Y-m-d'),
+            'month12_date' =>
+                $month12Fast?->fast_assessment_date?->format('Y-m-d'),
+            'baseline_note' => $baselineFast?->fast_source
+                ?? 'No externally reported score recorded.',
+            'month12_note' => $month12Fast?->fast_source
+                ?? 'No externally reported score recorded.',
+            'method' => 'Externally reported',
+        ];
+
+        $rows = collect($rows)->map(function (array $row): array {
+            $row['difference'] = null;
+            $row['comparison_note'] = 'Both scores are required.';
+
+            $before = $row['baseline'];
+            $after = $row['month12'];
+
+            if (
+                is_numeric($before) &&
+                is_numeric($after) &&
+                is_finite((float) $before) &&
+                is_finite((float) $after)
+            ) {
+                if (
+                    !$row['baseline_date'] ||
+                    !$row['month12_date']
+                ) {
+                    $row['comparison_note'] =
+                        'Both score dates are required.';
+                } elseif ($row['month12_date'] < $row['baseline_date']) {
+                    $row['comparison_note'] =
+                        'Review dates: follow-up precedes baseline.';
+                } else {
+                    $row['difference'] = round(
+                        (float) $after - (float) $before,
+                        $row['precision']
+                    );
+
+                    $row['comparison_note'] = '';
+                }
+            }
+
+            return $row;
+        });
+
+        return view('research.score-comparison', compact(
+            'patient',
+            'baselineVisit',
+            'month12Visit',
+            'rows'
+        ));
+    }
+
+    public function exportDetailed(
+        Request $request
+    ): StreamedResponse {
+        Gate::authorize('view-patient-records');
+
+        $filters = $this->validatedFilters($request);
+        $exportedAt = now()->toIso8601String();
+
+        return response()->streamDownload(
+            function () use ($filters, $exportedAt): void {
+                $output = fopen('php://output', 'w');
+
+                if ($output === false) {
+                    throw new \RuntimeException(
+                        'Unable to open the CSV output stream.'
+                    );
+                }
+
+                try {
+                    // Helps spreadsheet applications recognize UTF-8.
+                    fwrite($output, "\xEF\xBB\xBF");
+
+                    $columns = ResearchVisitExport::columns();
+
+                    fputcsv($output, $columns, ',', '"', '');
+
+                    $patients = $this->filteredPatients($filters)
+                        ->with([
+                            'medicalHistory',
+                            'lifestyleProfile',
+
+                            'visits' => function ($query): void {
+                                $query->whereIn('time_point', [
+                                    'baseline',
+                                    'month_3',
+                                    'month_6',
+                                    'month_12',
+                                ])->orderBy('visit_id');
+                            },
+
+                            'visits.vitals',
+                            'visits.labResults.labTest',
+                            'visits.elastographyResult',
+                            'visits.recordedFibrosisScore',
+                            'visits.safetyAssessment',
+                            'visits.adverseEvents',
+                            'visits.dietPlan',
+                            'visits.treatments.adherence',
+                        ])
+                        ->lazyById(100, 'patient_id');
+
+                    foreach ($patients as $patient) {
+                        foreach ($patient->visits as $visit) {
+                            $row = ResearchVisitExport::row(
+                                $patient,
+                                $visit,
+                                $exportedAt
+                            );
+
+                            $cells = [];
+
+                            foreach ($columns as $column) {
+                                $value = $row[$column] ?? null;
+
+                                // Keep real numeric values numeric,
+                                // including negative NFS values and zero.
+                                $cells[] = is_string($value)
+                                    ? $this->csvSafe($value)
+                                    : $value;
+                            }
+
+                            fputcsv($output, $cells, ',', '"', '');
+                        }
+                    }
+                } finally {
+                    fclose($output);
+                }
+            },
+            'research-visit-details.csv',
+            [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
             ]
         );
     }
@@ -145,9 +344,7 @@ class ResearchPatientController extends Controller
                 'latestConsent.consentVersion',
             ])
             ->withCount([
-                'visits as completed_visits_count' => function (
-                    Builder $query
-                ): void {
+                'visits as completed_visits_count' => function (Builder $query): void {
                     $query->whereIn('time_point', [
                         'baseline',
                         'month_3',

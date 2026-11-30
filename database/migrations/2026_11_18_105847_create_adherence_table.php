@@ -9,11 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('adherence', function (Blueprint $table) {
-            $table->id('adherence_id');
+            $table->id();
 
             $table->foreignId('visit_id')
-                ->unique()
-                ->constrained('visits', 'visit_id');
+                ->nullable()
+                ->constrained('visits', 'visit_id')
+                ->restrictOnDelete();
 
             $table->unsignedInteger('tablets_given')->nullable();
             $table->unsignedInteger('tablets_returned')->nullable();

@@ -1,215 +1,1426 @@
+
 @extends('layouts.patients')
 
-@section('title', 'Adverse Events')
+@section('title', 'Adverse Events & Safety Assessment')
+
+@push('styles')
+<style>
+
+    /* ========================================
+       ADVERSE EVENTS & SAFETY ASSESSMENT
+    ======================================== */
+
+    .safety-page {
+        color: #23384d;
+        font-size: 14px;
+    }
+
+    /* Page heading */
+
+    .safety-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .safety-header h1 {
+        font-size: 30px;
+        font-weight: 700;
+        color: #0f2a43;
+        margin-bottom: 6px;
+    }
+
+    .safety-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        color: #176da3;
+        margin-bottom: 8px;
+    }
+
+    /* Patient identity banner */
+
+    .safety-banner {
+        background: linear-gradient(120deg, #0f2a43, #205879);
+        padding: 26px;
+        border-radius: 14px;
+        color: #ffffff;
+        margin-bottom: 24px;
+    }
+
+    .safety-avatar {
+        display: grid;
+        place-items: center;
+        width: 65px;
+        height: 65px;
+        flex-shrink: 0;
+        border-radius: 14px;
+        background: rgba(255,255,255,.15);
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    .safety-banner h2 {
+        color: #ffffff;
+        font-size: 23px;
+        font-weight: 700;
+        margin-bottom: 6px;
+    }
+
+    .safety-patient-code {
+        color: #c5dce9;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .safety-visit {
+        background: rgba(255,255,255,.15);
+        border: 1px solid rgba(255,255,255,.25);
+        border-radius: 9px;
+        padding: 12px 18px;
+    }
+
+    .safety-visit small {
+        display: block;
+        color: #c5dce9;
+        font-size: 11px;
+        margin-bottom: 5px;
+    }
+
+    /* Statistic cards */
+
+    .safety-stat {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: #ffffff;
+        border: 1px solid #e0e9ef;
+        border-radius: 12px;
+        padding: 20px;
+        height: 100%;
+        box-shadow: 0 4px 18px rgba(15,42,67,.05);
+    }
+
+    .safety-stat-icon {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background: #eaf3fb;
+        color: #176da3;
+        font-size: 22px;
+    }
+
+    .safety-stat-icon.red {
+        background: #fceaea;
+        color: #ac3838;
+    }
+
+    .safety-stat-icon.teal {
+        background: #e3f4f1;
+        color: #168477;
+    }
+
+    .safety-stat-icon.amber {
+        background: #fff3da;
+        color: #83570a;
+    }
+
+    .safety-stat-label {
+        color: #607387;
+        font-size: 12px;
+        margin-bottom: 5px;
+    }
+
+    .safety-stat-value {
+        color: #0f2a43;
+        font-size: 29px;
+        font-weight: 700;
+        line-height: 1.2;
+        margin: 0;
+    }
+
+    /* Common content cards */
+
+    .safety-card,
+    .safety-page .card {
+        background: #ffffff;
+        border: 1px solid #e0e9ef !important;
+        border-radius: 14px !important;
+        box-shadow: 0 4px 20px rgba(15,42,67,.05);
+        margin-bottom: 24px;
+    }
+
+    .safety-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 22px 24px;
+        border-bottom: 1px solid #e0e9ef;
+    }
+
+    .safety-card-icon {
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        background: #eaf3fb;
+        color: #176da3;
+        border-radius: 11px;
+        font-size: 22px;
+    }
+
+    .safety-card-icon.red {
+        background: #fceaea;
+        color: #ac3838;
+    }
+
+    .safety-card-header h2 {
+        color: #0f2a43;
+        font-size: 17px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .safety-card-body {
+        padding: 25px;
+    }
+
+    /* Navigation */
+
+    .safety-navigation {
+        background: #ffffff;
+        border: 1px solid #e0e9ef;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 24px;
+    }
+
+    .safety-navigation a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: #eef4f9;
+        border-radius: 7px;
+        color: #315d7d;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .safety-navigation a:hover {
+        background: #eaf3fb;
+        color: #176da3;
+    }
+
+    .safety-anchor {
+        scroll-margin-top: 100px;
+    }
+
+    /* Information notice */
+
+    .safety-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 18px;
+        background: #fff8e9;
+        border: 1px solid #efdfb8;
+        border-left: 4px solid #b8770d;
+        border-radius: 9px;
+        margin-bottom: 24px;
+        color: #77551b;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .safety-notice i {
+        font-size: 22px;
+    }
+
+    /* Form sections */
+
+    .safety-section-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #176da3;
+        border-bottom: 1px solid #e0e9ef;
+        padding-bottom: 14px;
+        margin-bottom: 20px;
+    }
+
+    .safety-page .form-label {
+        font-size: 13px;
+        color: #334155;
+        font-weight: 600;
+        margin-bottom: 9px;
+    }
+
+    .safety-page .form-control,
+    .safety-page .form-select {
+        min-height: 46px;
+        border: 1px solid #d4dfe8;
+        border-radius: 8px;
+        padding: 11px 14px;
+        font-size: 13px;
+        color: #23384d;
+    }
+
+    .safety-page .form-select {
+        padding-right: 35px;
+    }
+
+    .safety-page .form-control:focus,
+    .safety-page .form-select:focus {
+        border-color: #176da3;
+        box-shadow: 0 0 0 3px rgba(23,109,163,.10);
+    }
+
+    .safety-page textarea.form-control {
+        min-height: 105px;
+        resize: vertical;
+    }
+
+    .safety-page .is-invalid {
+        border-color: #c54848;
+    }
+
+    .safety-page .invalid-feedback {
+        font-size: 12px;
+    }
+
+    .safety-page .form-text {
+        color: #607387;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+    /* Event information panel */
+
+    .safety-event-panel {
+        background: #f8fafc;
+        border: 1px solid #e0e9ef;
+        border-radius: 11px;
+        padding: 20px;
+        margin-bottom: 25px;
+    }
+
+    /* Form action buttons */
+
+    .safety-page .btn {
+        padding: 11px 17px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .safety-page .btn-sm {
+        padding: 7px 12px;
+        font-size: 11px;
+    }
+
+    .safety-save {
+        background: #24774b;
+        border: 1px solid #24774b;
+        color: #ffffff;
+    }
+
+    .safety-save:hover {
+        background: #1d603d;
+        border-color: #1d603d;
+        color: #ffffff;
+    }
+
+    .safety-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 22px 25px;
+        background: #f8fafc;
+        border-top: 1px solid #e0e9ef;
+        border-radius: 0 0 14px 14px;
+    }
+
+    /* Serious event indicators */
+
+    .safety-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 20px;
+        padding: 7px 12px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .safety-status-serious {
+        background: #fceaea;
+        color: #ac3838;
+    }
+
+    .safety-status-nonserious {
+        background: #e3f4f1;
+        color: #12695f;
+    }
+
+    .safety-status-unknown {
+        background: #fff3da;
+        color: #83570a;
+    }
+
+    /* Recorded event cards */
+
+    .safety-record {
+        background: #ffffff;
+        border: 1px solid #e0e9ef;
+        border-left: 4px solid #94a3b8;
+        border-radius: 11px;
+        padding: 22px;
+        margin-bottom: 20px;
+    }
+
+    .safety-record:last-child {
+        margin-bottom: 0;
+    }
+
+    .safety-record.serious {
+        border-left-color: #c54848;
+    }
+
+    .safety-record.nonserious {
+        border-left-color: #168477;
+    }
+
+    .safety-record.unknown {
+        border-left-color: #b8770d;
+    }
+
+    .safety-record-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .safety-record-header h3 {
+        font-size: 16px;
+        color: #0f2a43;
+        font-weight: 700;
+        margin-bottom: 6px;
+    }
+
+    .safety-description {
+        padding: 17px;
+        border: 1px solid #e0e9ef;
+        border-radius: 8px;
+        background: #f8fafc;
+        margin-bottom: 18px;
+    }
+
+    .safety-detail-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #607387;
+        margin-bottom: 7px;
+    }
+
+    .safety-detail-value {
+        color: #23384d;
+        font-size: 13px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.7;
+    }
+
+    .safety-record-detail {
+        border-bottom: 1px solid #edf1f5;
+        padding: 12px 0;
+        height: 100%;
+    }
+
+    /* Empty state */
+
+    .safety-empty {
+        padding: 45px 20px;
+        text-align: center;
+        color: #607387;
+    }
+
+    .safety-empty-icon {
+        display: grid;
+        place-items: center;
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 18px;
+        background: #edf3f8;
+        border-radius: 50%;
+        color: #8ca7bd;
+        font-size: 33px;
+    }
+
+    .safety-empty h3 {
+        color: #0f2a43;
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    /* Responsive design */
+
+    @media (max-width: 767px) {
+
+        .safety-header h1 {
+            font-size: 24px;
+        }
+
+        .safety-banner,
+        .safety-card-header,
+        .safety-card-body,
+        .safety-record,
+        .safety-footer {
+            padding: 18px;
+        }
+
+        .safety-visit {
+            width: 100%;
+        }
+
+    }
+
+</style>
+@endpush
 
 @section('content')
-    @php
-        $timePoints = [
-            'baseline' => 'Baseline',
-            'month_3' => '3 Months',
-            'month_6' => '6 Months',
-            'month_12' => '12 Months',
-        ];
 
-        $seriousValue = old(
-            'is_serious',
-            $event?->is_serious === null
-                ? ''
-                : ($event->is_serious ? '1' : '0')
-        );
+@php
 
-        $textFields = [
-            'description' => 'Event Description',
-            'treatment' => 'Action Taken / Treatment',
-            'outcome' => 'Outcome',
-            'notes' => 'Additional Notes',
-        ];
-    @endphp
+    $timePoints = [
+        'baseline' => 'Baseline',
+        'month_3' => '3 Months',
+        'month_6' => '6 Months',
+        'month_12' => '12 Months',
+    ];
 
-    <header class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    $seriousValue = old(
+        'is_serious',
+        $event?->is_serious === null
+            ? ''
+            : ($event->is_serious ? '1' : '0')
+    );
+
+    $textFields = [
+
+        'description' => 'Event Description',
+
+        'treatment' => 'Action Taken / Treatment',
+
+        'outcome' => 'Outcome',
+
+        'notes' => 'Additional Notes',
+
+    ];
+
+    $eventCollection = collect($events);
+
+    $seriousCount = $eventCollection
+        ->filter(fn ($record) =>
+            $record->is_serious !== null
+            && (bool) $record->is_serious
+        )->count();
+
+    $nonSeriousCount = $eventCollection
+        ->filter(fn ($record) =>
+            $record->is_serious !== null
+            && !(bool) $record->is_serious
+        )->count();
+
+    $unknownCount = $eventCollection
+        ->filter(fn ($record) =>
+            $record->is_serious === null
+        )->count();
+
+    $statistics = [
+
+        [
+            'label' => 'Recorded Events',
+            'value' => $eventCollection->count(),
+            'icon' => 'clipboard2-pulse',
+            'color' => 'blue',
+        ],
+
+        [
+            'label' => 'Serious Events',
+            'value' => $seriousCount,
+            'icon' => 'exclamation-triangle',
+            'color' => 'red',
+        ],
+
+        [
+            'label' => 'Non-serious Events',
+            'value' => $nonSeriousCount,
+            'icon' => 'clipboard2-check',
+            'color' => 'teal',
+        ],
+
+        [
+            'label' => 'Not Assessed / Unknown',
+            'value' => $unknownCount,
+            'icon' => 'question-circle',
+            'color' => 'amber',
+        ],
+
+    ];
+
+@endphp
+
+<div class="safety-page">
+
+    {{-- Page heading --}}
+
+    <header class="safety-header">
+
         <div>
-            <h1 class="h2 fw-bold mb-1">Adverse Events</h1>
+
+            <p class="safety-eyebrow">
+
+                CLINICAL WORKSPACE / PATIENT SAFETY
+
+            </p>
+
+            <h1>Adverse Events &amp; Safety Assessment</h1>
 
             <p class="text-secondary mb-0">
-                {{ $patient->full_name }}
-                &middot; Code {{ $patient->study_code }}
-                &middot;
-                {{ $timePoints[$studyVisit->time_point] ?? $studyVisit->time_point }}
+
+                Record adverse events and review patient
+                safety information.
+
             </p>
+
         </div>
 
         <a href="{{ route('patients.show', $patient) }}"
            class="btn btn-outline-secondary">
-            Patient Profile
+
+            <i class="bi bi-arrow-left me-1"></i>
+
+            Back to Patient Profile
+
         </a>
+
     </header>
 
-    <section class="card border-0 shadow-sm rounded-4 mb-4">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-2">
-                {{ $event ? 'Edit Adverse Event' : 'Record Adverse Event' }}
-            </h2>
+    {{-- Patient identity and visit --}}
 
-            <p class="text-secondary mb-4">
-                Record reported event details and the clinician's assessment.
-                Leave unavailable information blank.
-            </p>
+    <section class="safety-banner">
 
-            <form method="POST"
-                  action="{{ $event
-                      ? route('patients.visits.adverse-events.update', [$patient, $studyVisit, $event])
-                      : route('patients.visits.adverse-events.store', [$patient, $studyVisit]) }}">
-                @csrf
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-3">
 
-                @if ($event)
-                    @method('PUT')
-                @endif
+            <div class="d-flex align-items-center gap-3">
 
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label for="event_date" class="form-label">
-                            Event Date
-                        </label>
+                <div class="safety-avatar">
 
-                        <input id="event_date"
-                               name="event_date"
-                               type="date"
-                               class="form-control"
-                               max="{{ now()->toDateString() }}"
-                               value="{{ old('event_date', $event?->event_date?->format('Y-m-d')) }}"
-                               required>
-                    </div>
+                    {{ mb_strtoupper(mb_substr($patient->full_name, 0, 1)) }}
 
-                    <div class="col-md-4">
-                        <label for="severity" class="form-label">
-                            Reported Severity
-                        </label>
-
-                        <input id="severity"
-                               name="severity"
-                               type="text"
-                               maxlength="30"
-                               class="form-control"
-                               value="{{ old('severity', $event?->severity) }}">
-                    </div>
-
-                    <div class="col-md-4">
-                        <label for="is_serious" class="form-label">
-                            Assessed as Serious?
-                        </label>
-
-                        <select id="is_serious"
-                                name="is_serious"
-                                class="form-select">
-                            <option value=""
-                                @selected($seriousValue === null || $seriousValue === '')>
-                                Not assessed / Unknown
-                            </option>
-
-                            <option value="1"
-                                @selected((string) $seriousValue === '1')>
-                                Yes
-                            </option>
-
-                            <option value="0"
-                                @selected((string) $seriousValue === '0')>
-                                No
-                            </option>
-                        </select>
-                    </div>
-
-                    @foreach ($textFields as $field => $label)
-                        <div class="col-12">
-                            <label for="{{ $field }}" class="form-label">
-                                {{ $label }}
-                            </label>
-
-                            <textarea id="{{ $field }}"
-                                      name="{{ $field }}"
-                                      rows="3"
-                                      maxlength="10000"
-                                      class="form-control"
-                                      @required($field === 'description')>{{ old($field, $event?->{$field}) }}</textarea>
-                        </div>
-                    @endforeach
                 </div>
 
-                <div class="d-flex flex-wrap gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary">
-                        {{ $event ? 'Save Changes' : 'Save Adverse Event' }}
-                    </button>
+                <div>
+
+                    <h2>{{ $patient->full_name }}</h2>
+
+                    <div class="safety-patient-code">
+
+                        Study Code: {{ $patient->study_code }}
+
+                    </div>
+
+                    <div class="safety-patient-code">
+
+                        Patient ID: #{{ $patient->patient_id }}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="safety-visit">
+
+                <small>
+
+                    <i class="bi bi-calendar-event me-1"></i>
+
+                    Study Visit
+
+                </small>
+
+                <strong>
+
+                    {{ $timePoints[$studyVisit->time_point]
+                        ?? $studyVisit->time_point }}
+
+                </strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    {{-- Adverse event statistics --}}
+
+    <div class="row g-3 mb-4">
+
+        @foreach ($statistics as $stat)
+
+            <div class="col-sm-6 col-xl-3">
+
+                <section class="safety-stat">
+
+                    <div class="safety-stat-icon {{ $stat['color'] }}">
+
+                        <i class="bi bi-{{ $stat['icon'] }}"></i>
+
+                    </div>
+
+                    <div>
+
+                        <p class="safety-stat-label">
+
+                            {{ $stat['label'] }}
+
+                        </p>
+
+                        <p class="safety-stat-value">
+
+                            {{ $stat['value'] }}
+
+                        </p>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        @endforeach
+
+    </div>
+
+    {{-- Internal navigation --}}
+
+    <nav class="safety-navigation"
+         aria-label="Patient safety sections">
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <a href="#safety-assessment">
+
+                <i class="bi bi-shield-check"></i>
+
+                Safety Assessment
+
+            </a>
+
+            <a href="#record-adverse-event">
+
+                <i class="bi bi-plus-circle"></i>
+
+                Record Adverse Event
+
+            </a>
+
+            <a href="#recorded-adverse-events">
+
+                <i class="bi bi-list-check"></i>
+
+                Recorded Events
+
+            </a>
+
+        </div>
+
+    </nav>
+
+    {{-- Validation errors --}}
+
+    @if ($errors->any())
+
+        <div class="alert alert-danger mb-4" role="alert">
+
+            <strong>Please correct the following errors:</strong>
+
+            <ul class="mb-0 mt-2">
+
+                @foreach ($errors->all() as $error)
+
+                    <li>{{ $error }}</li>
+
+                @endforeach
+
+            </ul>
+
+        </div>
+
+    @endif
+
+    {{-- Preserve existing safety assessment form --}}
+
+    <div id="safety-assessment"
+         class="safety-anchor">
+
+        @include('patients.partials.safety-assessment')
+
+    </div>
+
+    {{-- Recording instructions --}}
+
+    <div class="safety-notice">
+
+        <i class="bi bi-exclamation-triangle"></i>
+
+        <div>
+
+            <strong>Important Safety Recording Instructions</strong>
+
+            <p class="mb-0 mt-1">
+
+                Record the reported event details and the
+                clinician's assessment.
+
+                Leave unavailable information blank.
+
+                Do not classify an unassessed event as non-serious.
+
+                Serious events require appropriate clinical review
+                and reporting according to the study protocol.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    {{-- Adverse event recording form --}}
+
+    <section class="safety-card safety-anchor"
+             id="record-adverse-event">
+
+        <header class="safety-card-header">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="safety-card-icon red">
+
+                    <i class="bi bi-shield-exclamation"></i>
+
+                </div>
+
+                <div>
+
+                    <h2>
+
+                        {{ $event
+                            ? 'Edit Adverse Event'
+                            : 'Record New Adverse Event' }}
+
+                    </h2>
+
+                    <p class="small text-secondary mb-0">
+
+                        Document adverse event findings
+                        for the selected study visit.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            @if ($event)
+
+                <span class="badge text-bg-light">
+
+                    <i class="bi bi-pencil-square me-1"></i>
+
+                    Editing Event
+
+                </span>
+
+            @endif
+
+        </header>
+
+        <form
+            method="POST"
+            action="{{ $event
+                ? route('patients.visits.adverse-events.update', [
+                    $patient, $studyVisit, $event
+                ])
+                : route('patients.visits.adverse-events.store', [
+                    $patient, $studyVisit
+                ]) }}"
+        >
+
+            @csrf
+
+            @if ($event)
+                @method('PUT')
+            @endif
+
+            <div class="safety-card-body">
+
+                {{-- Event information --}}
+
+                <h3 class="safety-section-title">
+
+                    <i class="bi bi-calendar-event me-2"></i>
+
+                    Event Information
+
+                </h3>
+
+                <div class="safety-event-panel">
+
+                    <div class="row g-4">
+
+                        {{-- Event date --}}
+
+                        <div class="col-md-4">
+
+                            <label for="event_date"
+                                   class="form-label">
+
+                                Event Date
+
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input
+                                id="event_date"
+                                name="event_date"
+                                type="date"
+                                max="{{ now()->toDateString() }}"
+                                class="form-control @error('event_date') is-invalid @enderror"
+                                value="{{ old(
+                                    'event_date',
+                                    $event?->event_date?->format('Y-m-d')
+                                ) }}"
+                                required
+                            >
+
+                            @error('event_date')
+
+                                <div class="invalid-feedback">
+
+                                    {{ $message }}
+
+                                </div>
+
+                            @enderror
+
+                        </div>
+
+                        {{-- Reported severity --}}
+
+                        <div class="col-md-4">
+
+                            <label for="severity"
+                                   class="form-label">
+
+                                Reported Severity
+
+                            </label>
+
+                            <input
+                                id="severity"
+                                name="severity"
+                                type="text"
+                                maxlength="30"
+                                class="form-control @error('severity') is-invalid @enderror"
+                                value="{{ old('severity', $event?->severity) }}"
+                                placeholder="Enter reported severity"
+                            >
+
+                            @error('severity')
+
+                                <div class="invalid-feedback">
+
+                                    {{ $message }}
+
+                                </div>
+
+                            @enderror
+
+                        </div>
+
+                        {{-- Seriousness assessment --}}
+
+                        <div class="col-md-4">
+
+                            <label for="is_serious"
+                                   class="form-label">
+
+                                Assessed as Serious?
+
+                            </label>
+
+                            <select
+                                id="is_serious"
+                                name="is_serious"
+                                class="form-select @error('is_serious') is-invalid @enderror"
+                            >
+
+                                <option
+                                    value=""
+                                    @selected(
+                                        $seriousValue === null
+                                        || $seriousValue === ''
+                                    )
+                                >
+
+                                    Not assessed / Unknown
+
+                                </option>
+
+                                <option
+                                    value="1"
+                                    @selected((string) $seriousValue === '1')
+                                >
+
+                                    Yes
+
+                                </option>
+
+                                <option
+                                    value="0"
+                                    @selected((string) $seriousValue === '0')
+                                >
+
+                                    No
+
+                                </option>
+
+                            </select>
+
+                            @error('is_serious')
+
+                                <div class="invalid-feedback">
+
+                                    {{ $message }}
+
+                                </div>
+
+                            @enderror
+
+                        </div>
+
+                    </div>
+
+                    <div class="form-text mt-3">
+
+                        Record severity and seriousness separately,
+                        according to the clinician's assessment.
+
+                    </div>
+
+                </div>
+
+                {{-- Event details --}}
+
+                <h3 class="safety-section-title">
+
+                    <i class="bi bi-journal-medical me-2"></i>
+
+                    Adverse Event Details
+
+                </h3>
+
+                <div class="row g-4">
+
+                    @foreach ($textFields as $field => $label)
+
+                        <div class="{{ in_array($field, ['treatment', 'outcome'], true) ? 'col-md-6' : 'col-12' }}">
+
+                            <label for="{{ $field }}"
+                                   class="form-label">
+
+                                {{ $label }}
+
+                                @if ($field === 'description')
+
+                                    <span class="text-danger">*</span>
+
+                                @endif
+
+                            </label>
+
+                            <textarea
+                                id="{{ $field }}"
+                                name="{{ $field }}"
+                                rows="{{ $field === 'description' ? 4 : 3 }}"
+                                maxlength="10000"
+                                class="form-control @error($field) is-invalid @enderror"
+                                placeholder="Enter {{ strtolower($label) }}"
+                                @required($field === 'description')
+                            >{{ old($field, $event?->{$field}) }}</textarea>
+
+                            @error($field)
+
+                                <div class="invalid-feedback">
+
+                                    {{ $message }}
+
+                                </div>
+
+                            @enderror
+
+                        </div>
+
+                    @endforeach
+
+                </div>
+
+            </div>
+
+            {{-- Save and cancel buttons --}}
+
+            <div class="safety-footer">
+
+                <span class="small text-secondary">
+
+                    <span class="text-danger">*</span>
+
+                    Required fields
+
+                </span>
+
+                <div class="d-flex flex-wrap gap-2">
 
                     <a href="{{ route('patients.visits.adverse-events.index', [$patient, $studyVisit]) }}"
                        class="btn btn-outline-secondary">
-                        {{ $event ? 'Cancel Edit' : 'Clear Form' }}
+
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+
+                        {{ $event
+                            ? 'Cancel Edit'
+                            : 'Clear Form' }}
+
                     </a>
+
+                    <button
+                        type="submit"
+                        class="btn safety-save"
+                    >
+
+                        <i class="bi bi-check-circle me-1"></i>
+
+                        {{ $event
+                            ? 'Save Changes'
+                            : 'Save Adverse Event' }}
+
+                    </button>
+
                 </div>
-            </form>
-        </div>
+
+            </div>
+
+        </form>
+
     </section>
 
-    <section class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-3">Recorded Events</h2>
+    {{-- Previously recorded adverse events --}}
+
+    <section class="safety-card safety-anchor"
+             id="recorded-adverse-events">
+
+        <header class="safety-card-header">
+
+            <div class="d-flex align-items-center gap-3">
+
+                <div class="safety-card-icon">
+
+                    <i class="bi bi-clipboard2-data"></i>
+
+                </div>
+
+                <div>
+
+                    <h2>Recorded Adverse Events</h2>
+
+                    <p class="small text-secondary mb-0">
+
+                        Review the recorded adverse event history
+                        for this study visit.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <span class="badge rounded-pill text-bg-light">
+
+                {{ $eventCollection->count() }} Events
+
+            </span>
+
+        </header>
+
+        <div class="safety-card-body">
 
             @forelse ($events as $record)
-                <article class="border rounded-3 p-3 mb-3">
-                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+
+                @php
+
+                    $statusClass = $record->is_serious === null
+                        ? 'unknown'
+                        : ($record->is_serious
+                            ? 'serious'
+                            : 'nonserious');
+
+                    $statusLabel = $record->is_serious === null
+                        ? 'Not assessed / Unknown'
+                        : ($record->is_serious
+                            ? 'Serious'
+                            : 'Non-serious');
+
+                @endphp
+
+                <article class="safety-record {{ $statusClass }}">
+
+                    {{-- Recorded event heading --}}
+
+                    <header class="safety-record-header">
+
                         <div>
-                            <h3 class="h6 mb-1">
-                                Event on {{ $record->event_date?->format('d M Y') }}
+
+                            <h3>
+
+                                <i class="bi bi-calendar-event me-1"></i>
+
+                                Event on
+
+                                {{ $record->event_date?->format('d M Y')
+                                    ?? 'Not recorded' }}
+
                             </h3>
 
                             <p class="small text-secondary mb-2">
+
+                                <i class="bi bi-person me-1"></i>
+
                                 Recorded by
-                                {{ $record->recordedBy?->name ?? 'Unavailable' }}
+
+                                {{ $record->recordedBy?->name
+                                    ?? 'Unavailable' }}
+
                             </p>
+
+                            <span class="safety-status safety-status-{{ $statusClass }}">
+
+                                {{ $statusLabel }}
+
+                            </span>
+
                         </div>
 
-                        <a href="{{ route('patients.visits.adverse-events.index', [
-                            'patient' => $patient,
-                            'visit' => $studyVisit->getKey(),
-                            'event' => $record->id,
-                        ]) }}"
-                           class="btn btn-sm btn-outline-primary">
-                            Edit
+                        <a
+                            href="{{ route('patients.visits.adverse-events.index', [
+                                'patient' => $patient,
+                                'visit' => $studyVisit->getKey(),
+                                'event' => $record->id,
+                            ]) }}#record-adverse-event"
+                            class="btn btn-sm btn-outline-primary"
+                        >
+
+                            <i class="bi bi-pencil-square me-1"></i>
+
+                            Edit Event
+
                         </a>
+
+                    </header>
+
+                    {{-- Event description --}}
+
+                    <div class="safety-description">
+
+                        <div class="safety-detail-label">
+
+                            Event Description
+
+                        </div>
+
+                        <div class="safety-detail-value">{{ $record->description }}</div>
+
                     </div>
 
-                    <p style="white-space: pre-line">{{ $record->description }}</p>
+                    {{-- Recorded event details --}}
 
-                    <dl class="row mb-0">
-                        <dt class="col-sm-3">Severity</dt>
-                        <dd class="col-sm-9">
-                            {{ $record->severity ?? 'Not recorded' }}
-                        </dd>
+                    <div class="row g-3">
 
-                        <dt class="col-sm-3">Serious?</dt>
-                        <dd class="col-sm-9">
-                            @if ($record->is_serious === null)
-                                Not assessed / Unknown
-                            @elseif ($record->is_serious)
-                                Yes
-                            @else
-                                No
-                            @endif
-                        </dd>
+                        <div class="col-md-6">
 
-                        <dt class="col-sm-3">Action / Treatment</dt>
-                        <dd class="col-sm-9" style="white-space: pre-line">{{ $record->treatment ?? 'Not recorded' }}</dd>
+                            <div class="safety-record-detail">
 
-                        <dt class="col-sm-3">Outcome</dt>
-                        <dd class="col-sm-9" style="white-space: pre-line">{{ $record->outcome ?? 'Not recorded' }}</dd>
+                                <div class="safety-detail-label">
 
-                        <dt class="col-sm-3">Notes</dt>
-                        <dd class="col-sm-9" style="white-space: pre-line">{{ $record->notes ?? 'Not recorded' }}</dd>
-                    </dl>
+                                    Reported Severity
+
+                                </div>
+
+                                <div class="safety-detail-value">{{ $record->severity ?? 'Not recorded' }}</div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="safety-record-detail">
+
+                                <div class="safety-detail-label">
+
+                                    Assessed as Serious?
+
+                                </div>
+
+                                <div class="safety-detail-value">
+
+                                    @if ($record->is_serious === null)
+
+                                        Not assessed / Unknown
+
+                                    @elseif ($record->is_serious)
+
+                                        Yes
+
+                                    @else
+
+                                        No
+
+                                    @endif
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="safety-record-detail">
+
+                                <div class="safety-detail-label">
+
+                                    Action Taken / Treatment
+
+                                </div>
+
+                                <div class="safety-detail-value">{{ $record->treatment ?? 'Not recorded' }}</div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="safety-record-detail">
+
+                                <div class="safety-detail-label">
+
+                                    Outcome
+
+                                </div>
+
+                                <div class="safety-detail-value">{{ $record->outcome ?? 'Not recorded' }}</div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-12">
+
+                            <div class="safety-record-detail">
+
+                                <div class="safety-detail-label">
+
+                                    Additional Notes
+
+                                </div>
+
+                                <div class="safety-detail-value">{{ $record->notes ?? 'Not recorded' }}</div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
                 </article>
+
             @empty
-                <p class="text-secondary mb-0">
-                    No adverse events have been recorded for this visit.
-                </p>
+
+                <div class="safety-empty">
+
+                    <div class="safety-empty-icon">
+
+                        <i class="bi bi-clipboard2-pulse"></i>
+
+                    </div>
+
+                    <h3>No Adverse Events Recorded</h3>
+
+                    <p>
+
+                        No adverse events have been recorded
+                        for this study visit.
+
+                        This does not confirm that no events occurred.
+
+                    </p>
+
+                    <a href="#record-adverse-event"
+                       class="btn btn-outline-primary">
+
+                        <i class="bi bi-plus-circle me-1"></i>
+
+                        Record Adverse Event
+
+                    </a>
+
+                </div>
+
             @endforelse
+
         </div>
+
     </section>
+
+    {{-- Confidentiality notice --}}
+
+    <div class="small text-secondary text-center py-3">
+
+        <i class="bi bi-shield-lock me-1"></i>
+
+        Confidential patient safety information — authorized access only.
+
+    </div>
+
+</div>
+
 @endsection

@@ -9,6 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('diet_plans', function (Blueprint $table) {
+            $table->date('plan_date')->nullable()->change();
+
             $table->foreignId('visit_id')
                 ->nullable()
                 ->unique()

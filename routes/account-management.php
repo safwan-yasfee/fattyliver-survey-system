@@ -1,13 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\ConsentVersionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AccountSetupController;
 use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\Route;
 
-// Guests can open an invitation and set their password.
+// Invitation setup remains accessible before login.
 Route::middleware([
-    'guest',
+    'guest:web',
     'throttle:6,1',
 ])->group(function () {
     Route::get('/account/setup/{token}', [
@@ -21,7 +22,7 @@ Route::middleware([
     ])->name('account.setup.store');
 });
 
-// Account management requires an active, authenticated Admin.
+// Only authenticated, active Admin accounts can manage users.
 Route::middleware([
     'auth:web',
     EnsureActiveAccount::class,
@@ -34,33 +35,6 @@ Route::middleware([
             UserController::class,
             'index',
         ])->name('users.index');
-
-        Route::get('/consent-versions', [
-            \App\Http\Controllers\Admin\ConsentVersionController::class,
-            'index',
-        ])->name('consent-versions.index');
-
-        Route::post('/consent-versions', [
-            \App\Http\Controllers\Admin\ConsentVersionController::class,
-            'store',
-        ])->name('consent-versions.store');
-
-        Route::patch('/consent-versions/{consentVersion}/availability', [
-            \App\Http\Controllers\Admin\ConsentVersionController::class,
-            'availability',
-        ])
-            ->whereNumber('consentVersion')
-            ->name('consent-versions.availability');
-
-
-
-
-
-        Route::post('/users', [
-            UserController::class,
-            'store',
-        ])->name('users.store');
-
 
         Route::post('/users', [
             UserController::class,
@@ -103,11 +77,20 @@ Route::middleware([
             ->middleware('throttle:6,1')
             ->name('users.invite');
 
+        Route::get('/consent-versions', [
+            ConsentVersionController::class,
+            'index',
+        ])->name('consent-versions.index');
 
-        Route::post('/users/approve-selected', [
-            UserController::class,
-            'bulkApprove',
+        Route::post('/consent-versions', [
+            ConsentVersionController::class,
+            'store',
+        ])->name('consent-versions.store');
+
+        Route::patch('/consent-versions/{consentVersion}/availability', [
+            ConsentVersionController::class,
+            'availability',
         ])
-            ->middleware('throttle:6,1')
-            ->name('users.approve-selected');
+            ->whereNumber('consentVersion')
+            ->name('consent-versions.availability');
     });
