@@ -6,6 +6,7 @@ use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(
 
@@ -24,6 +25,18 @@ return Application::configure(
     )
 
     ->withMiddleware(function (Middleware $middleware): void {
+        /*
+|--------------------------------------------------------------------------
+| Render HTTPS Reverse Proxy
+|--------------------------------------------------------------------------
+*/
+
+        if (getenv('RENDER') === 'true') {
+            $middleware->trustProxies(
+                at: '*',
+                headers: Request::HEADER_X_FORWARDED_PROTO
+            );
+        }
 
         /*
         |--------------------------------------------------------------------------

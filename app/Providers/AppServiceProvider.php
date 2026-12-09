@@ -28,6 +28,7 @@ use App\Models\VisitSafetyAssessment;
 use App\Services\PermissionService;
 use App\Observers\StudyAuditObserver;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -39,6 +40,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
         /*
         |--------------------------------------------------------------------------
         | Dynamic Role-Based Authorization
