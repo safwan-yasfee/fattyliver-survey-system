@@ -1,55 +1,162 @@
+
 @php
-    $patientActive = request()->routeIs('patients.*')
-        && !request()->routeIs(
-            'patients.create',
-            'patients.archived'
-        );
-
-    $researchListActive = request()->routeIs(
-        'dashboard.research.patients*'
-    );
-
-    $auditActive = request()->routeIs(
-        'study-ui.admin.audit'
-    );
-
-    $monitoringActive = request()->routeIs(
-        'dashboard.study-monitoring'
-    );
-
     $viewer = auth()->user();
-
     $isBn = app()->getLocale() === 'bn';
 
     $roleName = strtolower(
         trim((string) $viewer?->role?->name)
     );
 
-   $roleLabel = match ($roleName) {
-    'admin' => __('ui.admin'),
-    'doctor' => __('ui.doctor'),
-    'assistant' => __('ui.assistant'),
-    'surveyor' => $isBn
-        ? 'জরিপকারী'
-        : 'Surveyor',
-    default => __('ui.clinical_team'),
-};
+    $roleLabel = match ($roleName) {
+        'admin' => __('ui.admin'),
+        'doctor' => __('ui.doctor'),
+        'assistant' => __('ui.assistant'),
+        'surveyor' => $isBn ? 'জরিপকারী' : 'Surveyor',
+        default => __('ui.clinical_team'),
+    };
+
+    $canViewPatients = $viewer?->can(
+        'view-patient-records'
+    ) ?? false;
+
+    $canSurvey = ($viewer?->can(
+        'view-survey-dashboard'
+    ) ?? false) && ($viewer?->can(
+        'view-assigned-patients'
+    ) ?? false);
+
+    $isSurveyor = $viewer?->hasRole('Surveyor') ?? false;
+
+    $brandUrl = $canViewPatients
+        ? route('dashboard')
+        : ($canSurvey && $isSurveyor
+            ? route('surveyor.dashboard')
+            : url()->current());
+
+    $canRegister = ($viewer?->can('create-patients') ?? false)
+        && ($isSurveyor ? $canSurvey : $canViewPatients);
+
+    $canManageSurveyors = ($viewer?->hasRole('Admin') ?? false)
+        && $viewer->can('manage-users')
+        && $viewer->can('view-patient-records')
+        && $viewer->can('manage-patient-records');
+
+    $groups = [
+        [
+            'label' => __('ui.user_management'),
+            'icon' => 'bi-person-gear',
+            'items' => [
+                [
+                    'label' => $isBn ? 'ব্যবহারকারী অ্যাকাউন্ট' : 'User Accounts',
+                    'route' => 'admin.users.index',
+                    'pattern' => 'admin.users.*',
+                    'icon' => 'bi-people',
+                    'permission' => 'manage-users',
+                ],
+                [
+                    'label' => $isBn ? 'তত্ত্বাবধায়ক নিয়োগ' : 'Supervisor Assignment',
+                    'route' => 'admin.supervisor-assignments.index',
+                    'pattern' => 'admin.supervisor-assignments.*',
+                    'icon' => 'bi-diagram-3',
+                    'permission' => 'assign-supervisors',
+                ],
+            ],
+        ],
+        [
+            'label' => $isBn ? 'অনুমতি ব্যবস্থাপনা' : 'Permission Management',
+            'icon' => 'bi-shield-lock',
+            'items' => [
+                [
+                    'label' => $isBn ? 'ভূমিকা ও অনুমতি' : 'Roles & Permissions',
+                    'route' => 'admin.roles-permissions.index',
+                    'pattern' => 'admin.roles-permissions.*',
+                    'icon' => 'bi-shield-check',
+                    'permission' => 'manage-permissions',
+                ],
+                [
+                    'label' => $isBn ? 'ব্যক্তিগত প্রবেশাধিকার' : 'Individual User Access',
+                    'route' => 'admin.user-access.index',
+                    'pattern' => 'admin.user-access.*',
+                    'icon' => 'bi-person-lock',
+                    'permission' => 'manage-user-access',
+                ],
+            ],
+        ],
+        [
+            'label' => __('ui.audit_logs'),
+            'icon' => 'bi-clipboard-check',
+            'items' => [
+                [
+                    'label' => $isBn ? 'সিস্টেম কার্যক্রম' : 'System Activity',
+                    'route' => 'study-ui.admin.audit',
+                    'pattern' => 'study-ui.admin.audit',
+                    'icon' => 'bi-shield-check',
+                    'permission' => 'view-audit-logs',
+                ],
+                [
+                    'label' => $isBn ? 'অনুমতির ইতিহাস' : 'Permission History',
+                    'route' => 'admin.permission-audit-logs.index',
+                    'pattern' => 'admin.permission-audit-logs.*',
+                    'icon' => 'bi-clock-history',
+                    'permission' => 'view-permission-audit-logs',
+                ],
+            ],
+        ],
+    ];
 @endphp
+
+<style>
+    .ehr-sidebar .sidebar-group {
+        margin-bottom: 5px;
+    }
+
+    .ehr-sidebar .sidebar-group summary {
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+    }
+
+    .ehr-sidebar .sidebar-group summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .ehr-sidebar .sidebar-group .group-chevron {
+        margin-left: auto;
+        font-size: 12px;
+        transition: transform .2s ease;
+    }
+
+    .ehr-sidebar .sidebar-group[open] .group-chevron {
+        transform: rotate(180deg);
+    }
+
+    .ehr-sidebar .sidebar-submenu {
+        margin: 4px 8px 8px 22px;
+        padding-left: 8px;
+        border-left: 1px solid rgba(255, 255, 255, .15);
+    }
+
+    .ehr-sidebar .sidebar-submenu .sidebar-link {
+        font-size: .88rem;
+        padding: 10px 12px;
+        margin-bottom: 3px;
+    }
+
+    .ehr-sidebar .sidebar-submenu .sidebar-link i {
+        font-size: .95rem;
+    }
+</style>
 
 <aside class="ehr-sidebar offcanvas-lg offcanvas-start"
        tabindex="-1"
        id="appSidebar"
        aria-labelledby="sidebarTitle">
 
-    {{-- Mobile navigation header --}}
-
     <div class="offcanvas-header">
 
         <h2 class="offcanvas-title h6 mb-0"
             id="sidebarTitle">
-
             {{ __('ui.navigation') }}
-
         </h2>
 
         <button type="button"
@@ -65,26 +172,17 @@
 
         {{-- Brand --}}
 
-        <a href="{{ route('dashboard') }}"
+        <a href="{{ $brandUrl }}"
            class="sidebar-brand">
 
             <span class="brand-symbol">
-
                 <i class="bi bi-heart-pulse"
                    aria-hidden="true"></i>
-
             </span>
 
             <span>
-
-                <strong>
-                    {{ __('ui.brand_name') }}
-                </strong>
-
-                <small>
-                    {{ __('ui.brand_subtitle') }}
-                </small>
-
+                <strong>{{ __('ui.brand_name') }}</strong>
+                <small>{{ __('ui.brand_subtitle') }}</small>
             </span>
 
         </a>
@@ -92,282 +190,157 @@
         <nav aria-label="{{ __('ui.main_navigation') }}">
 
             {{-- Workspaces --}}
-            @canall([
-    'view-survey-dashboard',
-    'view-assigned-patients'
-])
 
-    <a href="{{ route('surveyor.dashboard') }}"
-       class="sidebar-link">
-
-        <i class="bi bi-clipboard-data"
-           aria-hidden="true"></i>
-
-        <span>
-            Survey Workspace
-        </span>
-
-    </a>
-
-@endcanall
-
-            @can('view-patient-records')
+            @if($canViewPatients || ($canSurvey && $isSurveyor))
 
                 <p class="sidebar-caption">
                     {{ __('ui.workspaces') }}
                 </p>
 
-                {{-- Clinical Dashboard --}}
+            @endif
+
+            @if($canSurvey && $isSurveyor)
+
+                <a href="{{ route('surveyor.dashboard') }}"
+                   class="sidebar-link {{ request()->routeIs('surveyor.*') ? 'active' : '' }}">
+
+                    <i class="bi bi-clipboard-data"
+                       aria-hidden="true"></i>
+
+                    <span>
+                        {{ $isBn ? 'জরিপ কর্মক্ষেত্র' : 'Survey Workspace' }}
+                    </span>
+
+                </a>
+
+            @endif
+
+            @can('view-patient-records')
 
                 <a href="{{ route('dashboard') }}"
-                   class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                   class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
 
-                   @if(request()->routeIs('dashboard'))
-                       aria-current="page"
-                   @endif>
+                    <i class="bi bi-grid"></i>
+                    <span>{{ __('ui.clinical_dashboard') }}</span>
 
-                    <i class="bi bi-grid"
-                       aria-hidden="true"></i>
+                </a>
 
+                <a href="{{ route('dashboard.research.completeness') }}"
+                   class="sidebar-link {{ request()->routeIs('dashboard.research.completeness') ? 'active' : '' }}">
+
+                    <i class="bi bi-clipboard-data"></i>
                     <span>
-                        {{ __('ui.clinical_dashboard') }}
+                        {{ $isBn ? 'গবেষণার তথ্যের পূর্ণতা' : 'Research Completeness' }}
                     </span>
 
                 </a>
 
-                {{-- Research Data Completeness --}}
+                <a href="{{ route('dashboard.research.analytics') }}"
+                   class="sidebar-link {{ request()->routeIs('dashboard.research.analytics') ? 'active' : '' }}">
 
-<a href="{{ route('dashboard.research.completeness') }}"
+                    <i class="bi bi-bar-chart-line"></i>
+                    <span>
+                        {{ $isBn ? 'গবেষণা বিশ্লেষণ' : 'Research Analytics' }}
+                    </span>
 
-   class="sidebar-link {{ request()->routeIs('dashboard.research.completeness')
-       ? 'active'
-       : '' }}"
+                </a>
 
-   @if (request()->routeIs('dashboard.research.completeness'))
-       aria-current="page"
-   @endif>
+                @can('manage-patient-records')
+                    @can('import-historical-data')
 
-    <i class="bi bi-clipboard-data"
-       aria-hidden="true"></i>
+                        <a href="{{ route('dashboard.research.import') }}"
+                           class="sidebar-link {{ request()->routeIs('dashboard.research.import*') ? 'active' : '' }}">
 
-    <span>
+                            <i class="bi bi-cloud-arrow-up"></i>
+                            <span>
+                                {{ $isBn ? 'পুরোনো তথ্য আমদানি' : 'Historical Data Import' }}
+                            </span>
 
-        {{ app()->getLocale() === 'bn'
-            ? 'গবেষণার তথ্যের পূর্ণতা'
-            : 'Research Completeness' }}
+                        </a>
 
-    </span>
-
-</a>
-
-{{-- Research Analytics --}}
-
-<a href="{{ route('dashboard.research.analytics') }}"
-
-   class="sidebar-link {{ request()->routeIs('dashboard.research.analytics')
-       ? 'active'
-       : '' }}"
-
-   @if (request()->routeIs('dashboard.research.analytics'))
-       aria-current="page"
-   @endif>
-
-    <i class="bi bi-bar-chart-line"
-       aria-hidden="true"></i>
-
-    <span>
-
-        {{ app()->getLocale() === 'bn'
-            ? 'গবেষণা বিশ্লেষণ'
-            : 'Research Analytics' }}
-
-    </span>
-
-</a>
-{{-- Historical Data Import --}}
-
-@if(
-    auth()->user()?->can('manage-patient-records') &&
-    auth()->user()?->can('import-historical-data')
-)
-    <a href="{{ route('dashboard.research.import') }}"
-
-       class="sidebar-link {{ request()->routeIs('dashboard.research.import*')
-           ? 'active'
-           : '' }}"
-
-       @if (request()->routeIs('dashboard.research.import*'))
-           aria-current="page"
-       @endif>
-
-        <i class="bi bi-cloud-arrow-up"
-           aria-hidden="true"></i>
-
-        <span>
-
-            {{ app()->getLocale() === 'bn'
-                ? 'পুরোনো তথ্য আমদানি'
-                : 'Historical Data Import' }}
-
-        </span>
-
-    </a>
-
-@endif
-
-
-
-
-
-                {{-- Research Dashboard --}}
+                    @endcan
+                @endcan
 
                 <a href="{{ route('dashboard.research') }}"
-                   class="sidebar-link {{ request()->routeIs('dashboard.research') ? 'active' : '' }}"
+                   class="sidebar-link {{ request()->routeIs('dashboard.research') ? 'active' : '' }}">
 
-                   @if(request()->routeIs('dashboard.research'))
-                       aria-current="page"
-                   @endif>
-
-                    <i class="bi bi-bar-chart"
-                       aria-hidden="true"></i>
-
-                    <span>
-                        {{ __('ui.research_dashboard') }}
-                    </span>
+                    <i class="bi bi-bar-chart"></i>
+                    <span>{{ __('ui.research_dashboard') }}</span>
 
                 </a>
-
-                {{-- Smart Follow-up and Study Monitoring --}}
 
                 <a href="{{ route('dashboard.study-monitoring') }}"
-                   class="sidebar-link {{ $monitoringActive ? 'active' : '' }}"
+                   class="sidebar-link {{ request()->routeIs('dashboard.study-monitoring') ? 'active' : '' }}">
 
-                   @if($monitoringActive)
-                       aria-current="page"
-                   @endif>
-
-                    <i class="bi bi-calendar2-check"
-                       aria-hidden="true"></i>
-
+                    <i class="bi bi-calendar2-check"></i>
                     <span>
-                        {{ $isBn
-                            ? 'গবেষণা পর্যবেক্ষণ'
-                            : 'Study Monitoring' }}
+                        {{ $isBn ? 'গবেষণা পর্যবেক্ষণ' : 'Study Monitoring' }}
                     </span>
 
                 </a>
-                {{-- Notification History --}}
 
-<a href="{{ route('dashboard.reminder-history') }}"
-   class="sidebar-link {{ request()->routeIs('dashboard.reminder-history') ? 'active' : '' }}"
+                <a href="{{ route('dashboard.reminder-history') }}"
+                   class="sidebar-link {{ request()->routeIs('dashboard.reminder-history') ? 'active' : '' }}">
 
-   @if (request()->routeIs('dashboard.reminder-history'))
-       aria-current="page"
-   @endif>
-
-    <i class="bi bi-bell"
-       aria-hidden="true"></i>
-
-    <span>
-
-        {{ app()->getLocale() === 'bn'
-            ? 'বিজ্ঞপ্তির ইতিহাস'
-            : 'Notification History' }}
-
-    </span>
-
-</a>
-
-                {{-- Patient Records --}}
-
-                <p class="sidebar-caption">
-                    {{ __('ui.patient_records') }}
-                </p>
-
-                {{-- Patient List --}}
-
-                <a href="{{ route('patients.index') }}"
-                   class="sidebar-link {{ $patientActive ? 'active' : '' }}"
-
-                   @if($patientActive)
-                       aria-current="page"
-                   @endif>
-
-                    <i class="bi bi-people"
-                       aria-hidden="true"></i>
-
+                    <i class="bi bi-bell"></i>
                     <span>
-                        {{ __('ui.patient_list') }}
+                        {{ $isBn ? 'বিজ্ঞপ্তির ইতিহাস' : 'Notification History' }}
                     </span>
 
                 </a>
 
             @endcan
 
-{{-- Dynamic Patient Registration --}}
+            {{-- Patient Records --}}
 
-@can('create-patients')
+            @if($canViewPatients || $canRegister || $viewer?->can('archive-patients'))
 
-    @if($viewer?->hasRole('Surveyor'))
+                <p class="sidebar-caption">
+                    {{ __('ui.patient_records') }}
+                </p>
 
-        @canall([
-            'view-survey-dashboard',
-            'view-assigned-patients'
-        ])
+            @endif
 
-            <a href="{{ route('surveyor.register') }}"
-               class="sidebar-link">
+            @can('view-patient-records')
 
-                <i class="bi bi-person-plus"
-                   aria-hidden="true"></i>
+                <a href="{{ route('patients.index') }}"
+                   class="sidebar-link {{
+                       request()->routeIs('patients.*')
+                       && !request()->routeIs('patients.create', 'patients.archived')
+                       ? 'active' : ''
+                   }}">
 
-                <span>
-                    {{ __('ui.add_patient') }}
-                </span>
+                    <i class="bi bi-people"></i>
+                    <span>{{ __('ui.patient_list') }}</span>
 
-            </a>
+                </a>
 
-        @endcanall
+            @endcan
 
-    @else
+            @if($canRegister)
 
-        @can('view-patient-records')
+                <a href="{{ $isSurveyor
+                        ? route('surveyor.register')
+                        : route('patients.create') }}"
+                   class="sidebar-link {{
+                       request()->routeIs('patients.create', 'surveyor.register')
+                       ? 'active' : ''
+                   }}">
 
-            <a href="{{ route('patients.create') }}"
-               class="sidebar-link {{ request()->routeIs('patients.create') ? 'active' : '' }}">
+                    <i class="bi bi-person-plus"></i>
+                    <span>{{ __('ui.add_patient') }}</span>
 
-                <i class="bi bi-person-plus"
-                   aria-hidden="true"></i>
+                </a>
 
-                <span>
-                    {{ __('ui.add_patient') }}
-                </span>
-
-            </a>
-
-        @endcan
-
-    @endif
-
-@endcan
-
-            {{-- Archived Patients --}}
+            @endif
 
             @can('archive-patients')
 
                 <a href="{{ route('patients.archived') }}"
-                   class="sidebar-link {{ request()->routeIs('patients.archived') ? 'active' : '' }}"
+                   class="sidebar-link {{ request()->routeIs('patients.archived') ? 'active' : '' }}">
 
-                   @if(request()->routeIs('patients.archived'))
-                       aria-current="page"
-                   @endif>
-
-                    <i class="bi bi-archive"
-                       aria-hidden="true"></i>
-
-                    <span>
-                        {{ __('ui.archived_patients') }}
-                    </span>
+                    <i class="bi bi-archive"></i>
+                    <span>{{ __('ui.archived_patients') }}</span>
 
                 </a>
 
@@ -382,233 +355,124 @@
                 </p>
 
                 <a href="{{ route('dashboard.research.patients') }}"
-                   class="sidebar-link {{ $researchListActive ? 'active' : '' }}"
+                   class="sidebar-link {{ request()->routeIs('dashboard.research.patients*') ? 'active' : '' }}">
 
-                   @if($researchListActive)
-                       aria-current="page"
-                   @endif>
-
-                    <i class="bi bi-collection"
-                       aria-hidden="true"></i>
-
-                    <span>
-                        {{ __('ui.research_patient_list') }}
-                    </span>
+                    <i class="bi bi-collection"></i>
+                    <span>{{ __('ui.research_patient_list') }}</span>
 
                 </a>
 
             @endcan
 
-{{-- Administration --}}
+            {{-- Administration --}}
 
-@canany([
-    'manage-users',
-    'manage-permissions',
-    'manage-user-access',
-    'assign-supervisors',
-    'view-permission-audit-logs',
-    'view-audit-logs'
-])
+            @canany([
+                'manage-users',
+                'manage-permissions',
+                'manage-user-access',
+                'assign-supervisors',
+                'view-permission-audit-logs',
+                'view-audit-logs'
+            ])
 
-    <p class="sidebar-caption">
-        {{ __('ui.administration') }}
-    </p>
-    @if(
-    $viewer?->hasRole('Admin') &&
-    $viewer->can('manage-users') &&
-    $viewer->can('view-patient-records') &&
-    $viewer->can('manage-patient-records')
-)
+                <p class="sidebar-caption">
+                    {{ __('ui.administration') }}
+                </p>
 
-    <a href="{{ route('admin.surveyor.assignments') }}"
-       class="sidebar-link {{ request()->routeIs(
-           'admin.surveyor.*'
-       ) ? 'active' : '' }}">
+                {{-- Surveyor Management --}}
 
-        <i class="bi bi-person-check"
-           aria-hidden="true"></i>
+                @if($canManageSurveyors)
 
-        <span>
+                    <a href="{{ route('admin.surveyor.assignments') }}"
+                       class="sidebar-link {{ request()->routeIs('admin.surveyor.*') ? 'active' : '' }}">
 
-            {{ $isBn
-                ? 'জরিপকারী নিয়োগ'
-                : 'Surveyor Management' }}
+                        <i class="bi bi-person-check"></i>
+                        <span>
+                            {{ $isBn ? 'জরিপকারী ব্যবস্থাপনা' : 'Surveyor Management' }}
+                        </span>
 
-        </span>
+                    </a>
 
-    </a>
+                @endif
 
-@endif
+                {{-- Grouped Administration Menus --}}
 
-    {{-- User Management --}}
+                @foreach($groups as $group)
 
-    @can('manage-users')
+                    @php
+                        $visibleItems = collect($group['items'])
+                            ->filter(
+                                fn ($item) => $viewer?->can(
+                                    $item['permission']
+                                )
+                            );
 
-        <a href="{{ route('admin.users.index') }}"
-           class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}"
+                        $groupActive = $visibleItems->contains(
+                            fn ($item) => request()->routeIs(
+                                $item['pattern']
+                            )
+                        );
+                    @endphp
 
-           @if(request()->routeIs('admin.users.*'))
-               aria-current="page"
-           @endif>
+                    @if($visibleItems->isNotEmpty())
 
-            <i class="bi bi-person-gear"
-               aria-hidden="true"></i>
+                        <details class="sidebar-group"
+                                 @if($groupActive) open @endif>
 
-            <span>
-                {{ __('ui.user_management') }}
-            </span>
+                            <summary class="sidebar-link {{ $groupActive ? 'active' : '' }}">
 
-        </a>
+                                <i class="bi {{ $group['icon'] }}"
+                                   aria-hidden="true"></i>
 
-    @endcan
+                                <span>{{ $group['label'] }}</span>
 
+                                <i class="bi bi-chevron-down group-chevron"
+                                   aria-hidden="true"></i>
 
-    {{-- Roles & Permissions --}}
+                            </summary>
 
-    @can('manage-permissions')
+                            <div class="sidebar-submenu">
 
-        <a href="{{ route('admin.roles-permissions.index') }}"
-           class="sidebar-link {{ request()->routeIs('admin.roles-permissions.*') ? 'active' : '' }}"
+                                @foreach($visibleItems as $item)
 
-           @if(request()->routeIs('admin.roles-permissions.*'))
-               aria-current="page"
-           @endif>
+                                    <a href="{{ route($item['route']) }}"
+                                       class="sidebar-link {{ request()->routeIs($item['pattern']) ? 'active' : '' }}"
+                                       @if(request()->routeIs($item['pattern']))
+                                           aria-current="page"
+                                       @endif>
 
-            <i class="bi bi-shield-lock"
-               aria-hidden="true"></i>
+                                        <i class="bi {{ $item['icon'] }}"
+                                           aria-hidden="true"></i>
 
-            <span>
-                {{ $isBn
-                    ? 'ভূমিকা ও অনুমতি'
-                    : 'Roles & Permissions' }}
-            </span>
+                                        <span>{{ $item['label'] }}</span>
 
-        </a>
+                                    </a>
 
-    @endcan
+                                @endforeach
 
+                            </div>
 
-    {{-- User Access Control --}}
+                        </details>
 
-    @can('manage-user-access')
+                    @endif
 
-        <a href="{{ route('admin.user-access.index') }}"
-           class="sidebar-link {{ request()->routeIs('admin.user-access.*') ? 'active' : '' }}"
+                @endforeach
 
-           @if(request()->routeIs('admin.user-access.*'))
-               aria-current="page"
-           @endif>
+                {{-- Consent Versions --}}
 
-            <i class="bi bi-person-lock"
-               aria-hidden="true"></i>
+                @can('manage-users')
 
-            <span>
-                {{ $isBn
-                    ? 'ব্যবহারকারীর প্রবেশাধিকার'
-                    : 'User Access Control' }}
-            </span>
+                    <a href="{{ route('admin.consent-versions.index') }}"
+                       class="sidebar-link {{ request()->routeIs('admin.consent-versions.*') ? 'active' : '' }}">
 
-        </a>
+                        <i class="bi bi-file-earmark-text"></i>
+                        <span>{{ __('ui.consent_versions') }}</span>
 
-    @endcan
+                    </a>
 
+                @endcan
 
-    {{-- Supervisor Assignment --}}
-
-    @can('assign-supervisors')
-
-        <a href="{{ route('admin.supervisor-assignments.index') }}"
-           class="sidebar-link {{ request()->routeIs('admin.supervisor-assignments.*') ? 'active' : '' }}"
-
-           @if(request()->routeIs('admin.supervisor-assignments.*'))
-               aria-current="page"
-           @endif>
-
-            <i class="bi bi-diagram-3"
-               aria-hidden="true"></i>
-
-            <span>
-                {{ $isBn
-                    ? 'তত্ত্বাবধায়ক নিয়োগ'
-                    : 'Supervisor Assignment' }}
-            </span>
-
-        </a>
-
-    @endcan
-
-
-    {{-- Consent Versions --}}
-
-    @can('manage-users')
-
-        <a href="{{ route('admin.consent-versions.index') }}"
-           class="sidebar-link {{ request()->routeIs('admin.consent-versions.*') ? 'active' : '' }}"
-
-           @if(request()->routeIs('admin.consent-versions.*'))
-               aria-current="page"
-           @endif>
-
-            <i class="bi bi-file-earmark-text"
-               aria-hidden="true"></i>
-
-            <span>
-                {{ __('ui.consent_versions') }}
-            </span>
-
-        </a>
-
-    @endcan
-
-
-    {{-- Permission Audit Logs --}}
-
-    @can('view-permission-audit-logs')
-
-        <a href="{{ route('admin.permission-audit-logs.index') }}"
-           class="sidebar-link {{ request()->routeIs('admin.permission-audit-logs.*') ? 'active' : '' }}"
-
-           @if(request()->routeIs('admin.permission-audit-logs.*'))
-               aria-current="page"
-           @endif>
-
-            <i class="bi bi-clipboard-check"
-               aria-hidden="true"></i>
-
-            <span>
-                {{ $isBn
-                    ? 'অনুমতি পরিবর্তনের ইতিহাস'
-                    : 'Permission Audit Logs' }}
-            </span>
-
-        </a>
-
-    @endcan
-
-
-    {{-- Existing System Audit Logs --}}
-
-    @can('view-audit-logs')
-
-        <a href="{{ route('study-ui.admin.audit') }}"
-           class="sidebar-link {{ $auditActive ? 'active' : '' }}"
-
-           @if($auditActive)
-               aria-current="page"
-           @endif>
-
-            <i class="bi bi-shield-check"
-               aria-hidden="true"></i>
-
-            <span>
-                {{ __('ui.audit_logs') }}
-            </span>
-
-        </a>
-
-    @endcan
-
-@endcanany
+            @endcanany
 
         </nav>
 
@@ -620,15 +484,8 @@
                aria-hidden="true"></i>
 
             <div>
-
-                <strong>
-                    {{ __('ui.staff_workspace') }}
-                </strong>
-
-                <small>
-                    {{ $roleLabel }}
-                </small>
-
+                <strong>{{ __('ui.staff_workspace') }}</strong>
+                <small>{{ $roleLabel }}</small>
             </div>
 
         </div>

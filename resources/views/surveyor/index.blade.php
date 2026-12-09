@@ -173,11 +173,9 @@
 
             @endcan
 
-            @canall([
-                'view-patient-records',
-                'manage-patient-records',
-                'import-historical-data'
-            ])
+           @can('view-patient-records')
+    @can('manage-patient-records')
+        @can('import-historical-data')
 
             <a href="{{ route('dashboard.research.import') }}" class="btn btn-outline-primary">
 
@@ -185,7 +183,9 @@
 
             </a>
 
-            @endcanall
+                  @endcan
+    @endcan
+@endcan
 
         </div>
 
