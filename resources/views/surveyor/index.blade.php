@@ -1,201 +1,61 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>Survey Management | Fatty Liver System</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <style>
-        body {
-            background: #f3f6f9;
-            color: #233443;
-            font-family: system-ui, sans-serif;
-        }
-
-        .topbar {
-            background: #104c50;
-            color: white;
-            padding: 18px 0;
-        }
-
-        .module-card {
-            background: white;
-            border: 1px solid #e4e9ee;
-            border-radius: 14px;
-            padding: 24px;
-            box-shadow: 0 4px 18px rgba(0, 0, 0, .035);
-        }
-
-        .metric {
-            font-size: 34px;
-            font-weight: 700;
-            color: #104c50;
-        }
-
-        .btn-primary {
-            background: #104c50;
-            border-color: #104c50;
-        }
-
-        .table th {
-            background: #eaf2f3;
-            color: #104c50;
-            white-space: nowrap;
-        }
-
-        .form-label {
-            font-weight: 600;
-        }
-
-        textarea {
-            min-height: 110px;
-        }
-
-        .survey-text {
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-        }
-    </style>
-
-</head>
-
-<body>
-
-    <header class="topbar">
-
-        <div class="container d-flex flex-wrap
-                justify-content-between align-items-center gap-3">
-
-            <div>
-
-                <h5 class="mb-1">
-                    Fatty Liver Management System
-                </h5>
-
-                <small>
-                    Survey Management Workspace
-                </small>
-
-            </div>
-
-            <div class="d-flex align-items-center gap-3">
-
-                <span>
-                    {{ auth()->user()->name }}
-                </span>
-
-                <form method="POST" action="{{ route('logout') }}">
-
-                    @csrf
-
-                    <button class="btn btn-outline-light btn-sm">
-                        Sign Out
-                    </button>
-
-                </form>
-
-            </div>
-
-        </div>
-
-    </header>
-
-    <main class="container py-4">
-        {{-- Dynamically authorized workspaces --}}
-
-        <div class="d-flex flex-wrap gap-2 mb-4">
-
-            @can('view-patient-records')
-
-                <a href="{{ route('dashboard') }}" class="btn btn-outline-primary">
-
-                    Clinical Dashboard
-
-                </a>
-
-                <a href="{{ route('dashboard.research') }}" class="btn btn-outline-primary">
-
-                    Research Dashboard
-
-                </a>
-
-                <a href="{{ route('patients.index') }}" class="btn btn-outline-primary">
-
-                    Patient List
-
-                </a>
-
-            @endcan
-
-            @can('archive-patients')
-
-                <a href="{{ route('patients.archived') }}" class="btn btn-outline-primary">
-
-                    Archived Patients
-
-                </a>
-
-            @endcan
-
-            @can('assign-supervisors')
-
-                <a href="{{ route('admin.supervisor-assignments.index') }}" class="btn btn-outline-primary">
-
-                    Supervisor Assignment
-
-                </a>
-
-            @endcan
-
-            @can('view-audit-logs')
-
-                <a href="{{ route('study-ui.admin.audit') }}" class="btn btn-outline-primary">
-
-                    System Audit Logs
-
-                </a>
-
-            @endcan
-
-            @can('view-permission-audit-logs')
-
-                <a href="{{ route('admin.permission-audit-logs.index') }}" class="btn btn-outline-primary">
-
-                    Permission Audit Logs
-
-                </a>
-
-            @endcan
-
-           @can('view-patient-records')
-    @can('manage-patient-records')
-        @can('import-historical-data')
-
-            <a href="{{ route('dashboard.research.import') }}" class="btn btn-outline-primary">
-
-                Historical Data Import
-
-            </a>
-
-                  @endcan
-    @endcan
-@endcan
-
-        </div>
-
-        @if(session('success'))
-
-            <div class="alert alert-success">
-                {{ session('success') }}
-            </div>
-
-        @endif
+@extends('layouts.app')
+
+@section('title', 'Survey Management')
+
+@push('styles')
+<style>
+    .survey-workspace { --survey-teal:#14656a; --survey-muted:#64748b; min-width:0; }
+    .survey-workspace .module-card { background:#fff; }
+    .survey-workspace .metric { font-size:34px; font-weight:700; color:#104c50; }
+    .survey-workspace textarea { min-height:110px; }
+    .survey-workspace .survey-text { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .survey-workspace .survey-hero { position:relative; overflow:hidden; background:linear-gradient(120deg,#123849,#177b79); color:white; padding:32px; border-radius:22px; margin-bottom:24px; box-shadow:0 14px 32px #164c5620; }
+    .survey-workspace .survey-hero:after { content:''; position:absolute; right:-45px; top:-90px; width:280px; height:280px; border:36px solid #ffffff12; border-radius:50%; pointer-events:none; }
+    .survey-workspace .survey-hero h1 { font-weight:750; font-size:clamp(1.5rem,3vw,2.2rem); }
+    .survey-workspace .survey-hero p { color:#d3f0ef; margin:0; }
+    .survey-workspace .survey-tabs { display:flex; flex-wrap:wrap; gap:8px; padding:6px; background:white; border:1px solid #e2e8f0; border-radius:14px; width:fit-content; }
+    .survey-workspace .survey-tabs a { padding:10px 16px; border-radius:9px; color:#506579; text-decoration:none; font-weight:600; }
+    .survey-workspace .survey-tabs a.active { background:#e0f2ef; color:#125d60; }
+    .survey-workspace .survey-tabs i { margin-right:6px; }
+    .survey-workspace .module-card { border-radius:18px; border:1px solid #e2e8f0; box-shadow:0 8px 26px #1e293b08; padding:24px; }
+    .survey-workspace .stat-card { background:white; border:1px solid #e2e8f0; border-radius:16px; padding:20px; height:100%; transition:transform .18s,box-shadow .18s; }
+    .survey-workspace .stat-card:hover { transform:translateY(-3px); box-shadow:0 12px 24px #1e293b12; }
+    .survey-workspace .stat-icon { display:inline-grid; place-items:center; width:44px; height:44px; border-radius:12px; background:#e1f2ef; color:var(--survey-teal); font-size:1.25rem; }
+    .survey-workspace .stat-number { font-size:2rem; font-weight:750; line-height:1.3; margin-top:12px; }
+    .survey-workspace .stat-label { color:var(--survey-muted); font-size:.86rem; }
+    .survey-workspace .table { --bs-table-hover-bg:#f0f8f7; }
+    .survey-workspace .table th { background:#eff5f8; font-size:.78rem; text-transform:uppercase; letter-spacing:.035em; padding:14px 12px; }
+    .survey-workspace .table td { padding:15px 12px; }
+    .survey-workspace .study-code { display:inline-block; max-width:190px; overflow-wrap:anywhere; font-family:monospace; font-size:.82rem; color:#426171; }
+    .survey-workspace .btn { border-radius:9px; font-weight:600; }
+    .survey-workspace .btn-primary { background:#14656a; border-color:#14656a; }
+    .survey-workspace .btn-primary:hover { background:#104c50; border-color:#104c50; }
+    .survey-workspace .form-control,.survey-workspace .form-select { border-radius:10px; border-color:#d5e0e9; }
+    .survey-workspace .form-control:focus,.survey-workspace .form-select:focus { border-color:#3f9b98; box-shadow:0 0 0 .2rem #14656a20; }
+    .survey-workspace .alert { border-radius:12px; }
+    .survey-workspace .badge { border-radius:30px; padding:.5em .8em; }
+    .survey-workspace .survey-text { background:#f5f8fa; padding:12px; border-radius:10px; }
+    .survey-workspace .pagination { flex-wrap:wrap; }
+    @media(max-width:991.98px) { .survey-workspace .survey-hero { padding:22px; } .survey-workspace .module-card { padding:16px; } }
+    @media(prefers-reduced-motion:reduce) { .survey-workspace *, .survey-workspace *::before, .survey-workspace *::after { transition:none!important; } }
+</style>
+@endpush
+
+@section('content')
+<div class="survey-workspace">
+        @php
+            $pageTitle = match ($mode) {
+                'admin' => 'Patient Assignments', 'review' => 'Submitted Surveys',
+                'surveyor' => 'Surveyor Dashboard', 'registration' => 'Register New Patient',
+                'form' => 'Collect Survey Information', default => 'Survey Workspace',
+            };
+        @endphp
+        <section class="survey-hero">
+            <div class="small text-uppercase mb-2" style="letter-spacing:.12em"><i class="bi bi-clipboard2-pulse me-2"></i> Survey Management Workspace</div>
+            <h1>{{ $pageTitle }}</h1>
+            <p>Clinical research · Patient coordination · Secure survey management</p>
+        </section>
+        
 
         @if($errors->any())
 
@@ -215,37 +75,39 @@
 
         @endif
 
-        {{-- Administrator navigation --}}
-
         @if(in_array($mode, ['admin', 'review'], true))
-
-            <div class="d-flex flex-wrap gap-2 mb-4">
-
-                <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">
-
-                    Clinical Dashboard
-
-                </a>
-
-                <a href="{{ route('admin.surveyor.assignments') }}" class="btn btn-outline-primary">
-
-                    Patient Assignments
-
-                </a>
-
-                <a href="{{ route('admin.surveyor.submissions') }}" class="btn btn-outline-primary">
-
-                    Survey Submissions
-
-                </a>
-
-            </div>
-
+            <nav class="survey-tabs mb-4" aria-label="Survey management">
+                <a href="{{ route('admin.surveyor.assignments') }}" class="{{ $mode === 'admin' ? 'active' : '' }}"><i class="bi bi-person-check"></i> Patient Assignments</a>
+                <a href="{{ route('admin.surveyor.submissions') }}" class="{{ $mode === 'review' ? 'active' : '' }}"><i class="bi bi-clipboard-data"></i> Survey Submissions</a>
+            </nav>
         @endif
 
         {{-- Admin assignment page --}}
 
         @if($mode === 'admin')
+            @php
+                $pageAssigned = $patients->filter(fn ($p) => $assignments->has($p->patient_id))->count();
+                $pageCount = $patients->count();
+                $progress = $pageCount ? round($pageAssigned * 100 / $pageCount) : 0;
+            @endphp
+            <div class="row g-3 mb-4">
+                @foreach([
+                    ['Total patients', $patients->total(), 'bi-people'],
+                    ['Assigned on this page', $pageAssigned, 'bi-person-check'],
+                    ['Unassigned on this page', $pageCount - $pageAssigned, 'bi-person-dash'],
+                    ['Active surveyors', $surveyors->count(), 'bi-clipboard-data'],
+                ] as [$label,$value,$icon])
+                    <div class="col-6 col-xl-3"><div class="stat-card">
+                        <span class="stat-icon"><i class="bi {{ $icon }}"></i></span>
+                        <div class="stat-number">{{ $value }}</div><div class="stat-label">{{ $label }}</div>
+                    </div></div>
+                @endforeach
+            </div>
+            <div class="module-card mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2"><strong>Assignment progress (current page)</strong><strong>{{ $progress }}%</strong></div>
+                <div class="progress" role="progressbar" aria-label="Assignment progress" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{{ $progress }}%;background:#14656a"></div></div>
+            </div>
+
 
             <div class="module-card">
 
@@ -264,14 +126,21 @@
                         No active Surveyor accounts are available.
                         Approve a Surveyor account and complete
                         its password setup first.
+                        @can('manage-users')
+                            <a class="alert-link ms-2" href="{{ route('admin.users.index') }}">Manage user accounts <i class="bi bi-arrow-right"></i></a>
+                        @endcan
 
                     </div>
 
                 @endif
 
+                <div class="row g-2 mb-3">
+                    <div class="col-md-8"><label class="visually-hidden" for="assignmentSearch">Search current page</label><div class="input-group"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span><input class="form-control" id="assignmentSearch" type="search" placeholder="Search current page by patient ID, name or study code"></div></div>
+                    <div class="col-md-4"><label class="visually-hidden" for="assignmentFilter">Assignment status</label><select id="assignmentFilter" class="form-select"><option value="all">All statuses</option><option value="assigned">Assigned</option><option value="unassigned">Unassigned</option></select></div>
+                </div>
                 <div class="table-responsive">
 
-                    <table class="table align-middle">
+                    <table class="table table-hover align-middle" id="assignmentTable">
 
                         <thead>
 
@@ -302,14 +171,14 @@
                                                         );
                                                 @endphp
 
-                                                <tr>
+                                                <tr data-assignment="{{ $assignment ? 'assigned' : 'unassigned' }}">
 
                                                     <td>
                                                         {{ $patient->formatted_patient_id }}
                                                     </td>
 
                                                     <td>
-                                                        {{ $patient->study_code }}
+                                                        <span class="study-code">{{ $patient->study_code }}</span>
                                                     </td>
 
                                                     <td>
@@ -347,7 +216,7 @@
 
                                                             @csrf
 
-                                                            <select name="surveyor_id" class="form-select form-select-sm" required>
+                                                            <select name="surveyor_id" class="form-select form-select-sm" required @disabled($surveyors->isEmpty())>
 
                                                                 <option value="">
                                                                     Select Surveyor
@@ -381,7 +250,7 @@
                                                                                 <form method="POST" action="{{ route(
                                                                 'admin.surveyor.revoke',
                                                                 $patient->patient_id
-                                                            ) }}" class="mt-2">
+                                                            ) }}" class="mt-2" data-revoke-assignment>
 
                                                                                     @csrf
                                                                                     @method('DELETE')
@@ -420,6 +289,7 @@
 
                 </div>
 
+                <p id="assignmentEmpty" class="text-secondary text-center d-none" role="status">No matching patients on this page.</p>
                 {{ $patients->links() }}
 
             </div>
@@ -525,7 +395,7 @@
                                     </td>
 
                                     <td>
-                                        {{ $patient->study_code }}
+                                        <span class="study-code">{{ $patient->study_code }}</span>
                                     </td>
 
                                     <td>
@@ -984,8 +854,33 @@
 
         @endif
 
-    </main>
+    
+</div>
+@endsection
 
-</body>
-
-</html>
+@push('scripts')
+<script>
+        (() => {
+            const search = document.getElementById('assignmentSearch');
+            const filter = document.getElementById('assignmentFilter');
+            const rows = [...document.querySelectorAll('#assignmentTable tbody tr[data-assignment]')];
+            function refresh() {
+                if (!search || !filter) return;
+                const term = search.value.trim().toLocaleLowerCase();
+                let visible = 0;
+                rows.forEach(row => {
+                    const text = [...row.cells].slice(0,3).map(cell => cell.textContent).join(' ').toLocaleLowerCase();
+                    const match = text.includes(term) && (filter.value === 'all' || row.dataset.assignment === filter.value);
+                    row.classList.toggle('d-none', !match);
+                    if (match) visible++;
+                });
+                document.getElementById('assignmentEmpty')?.classList.toggle('d-none', visible !== 0 || rows.length === 0);
+            }
+            search?.addEventListener('input', refresh);
+            filter?.addEventListener('change', refresh);
+            document.querySelectorAll('form[data-revoke-assignment]').forEach(form => form.addEventListener('submit', event => {
+                if (!window.confirm('Remove this patient assignment?')) event.preventDefault();
+            }));
+        })();
+    </script>
+@endpush
