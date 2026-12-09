@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SurveyorController;
+use App\Http\Controllers\PatientController;
 use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +51,27 @@ Route::middleware([
                 '/dashboard',
                 [SurveyorController::class, 'dashboard']
             )->name('dashboard');
+
+            // Delegated patient registration.
+
+            Route::get(
+                '/register-patient',
+                [SurveyorController::class, 'registrationForm']
+            )->name('register');
+
+            Route::post(
+                '/register-patient',
+                [PatientController::class, 'store']
+            )
+                ->middleware([
+                    'can:view-survey-dashboard',
+                    'can:view-assigned-patients',
+                    'can:create-patients',
+                    'throttle:15,1',
+                ])
+                ->name('register.store');
+
+            // Survey collection.
 
             Route::get(
                 '/patients/{patient}',

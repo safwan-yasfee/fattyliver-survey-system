@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\Permission;
 use App\Services\PermissionAuditService;
+use App\Services\PermissionService;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -14,14 +15,10 @@ use Illuminate\View\View;
 
 class RolePermissionController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Display Roles and Permissions
-    |--------------------------------------------------------------------------
-    */
+    public function index(
+        PermissionService $service
+    ): View {
 
-    public function index(): View
-    {
         Gate::authorize('manage-permissions');
 
         $roles = Role::query()
@@ -38,36 +35,22 @@ class RolePermissionController extends Controller
         return view('admin.roles-permissions.index', [
             'roles' => $roles,
             'permissions' => $permissions,
+            'permissionService' => $service,
         ]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Update Role Permissions
-    |--------------------------------------------------------------------------
-    */
 
     public function update(
         Request $request,
         Role $role,
-        PermissionAuditService $audit
+        PermissionAuditService $audit,
+        PermissionService $service
     ): RedirectResponse {
 
         Gate::authorize('manage-permissions');
 
-        // Only Admin may modify role permissions.
-
         abort_unless(
             $request->user()->hasRole('Admin'),
             403
-        );
-
-        // Keep Admin role permissions protected.
-
-        abort_if(
-            $role->name === 'Admin',
-            403,
-            'Admin role permissions cannot be modified.'
         );
 
         if (!$request->has('permissions')) {
@@ -77,7 +60,6 @@ class RolePermissionController extends Controller
         }
 
         $validated = $request->validate([
-
             'permissions' => [
                 'present',
                 'array',
@@ -90,7 +72,13 @@ class RolePermissionController extends Controller
             ],
         ]);
 
-        DB::transaction(function () use ($request, $role, $validated, $audit) {
+        DB::transaction(function () use (
+            $request,
+            $role,
+            $validated,
+            $audit,
+            $service
+        ) {
 
             $lockedRole = Role::query()
                 ->lockForUpdate()
@@ -99,77 +87,85 @@ class RolePermissionController extends Controller
             abort_unless(
                 in_array(
                     $lockedRole->name,
-                    ['Doctor', 'Assistant'],
+                    [
+                        'Admin',
+                        'Doctor',
+                        'Assistant',
+                        'Surveyor',
+                    ],
                     true
                 ),
                 403,
-                'This role cannot be modified yet.'
+                'Unknown role.'
             );
+
+            // Existing permissions.
 
             $oldIds = $lockedRole->permissions()
                 ->pluck('permissions.id')
-                ->map(fn($id) => (int) $id)
+                ->map(fn ($id) => (int) $id)
                 ->all();
 
-            // Preserve protected permissions.
-
-            $protectedIds = Permission::query()
-                ->where('is_protected', true)
-                ->pluck('id')
-                ->map(fn($id) => (int) $id)
-                ->all();
-
-            $existingProtected = array_intersect(
-                $oldIds,
-                $protectedIds
-            );
+            // Permissions selected by Admin.
 
             $requestedIds = array_map(
                 'intval',
                 $validated['permissions']
             );
 
-            $allowedEditableIds = Permission::query()
-                ->whereIn('name', [
-                    'view-patient-records',
-                    'create-patients',
-                    'manage-patient-records',
-                    'archive-patients',
-                ])
-                ->where('is_protected', false)
+            // Determine which permissions can be changed.
+
+            $editableIds = Permission::query()
+                ->get()
+                ->filter(
+                    fn (Permission $permission) =>
+                        $service->canConfigure(
+                            $lockedRole->name,
+                            $permission
+                        )
+                )
                 ->pluck('id')
-                ->map(fn($id) => (int) $id)
+                ->map(fn ($id) => (int) $id)
                 ->all();
 
-            $editableIds = array_intersect(
-                $requestedIds,
-                $allowedEditableIds
+            // Reject unauthorized permission grants.
+
+            abort_if(
+                count(
+                    array_diff(
+                        $requestedIds,
+                        $editableIds,
+                        $oldIds
+                    )
+                ) > 0,
+                403,
+                'A requested permission is restricted for this role.'
             );
+
+            // Preserve existing locked permissions.
+            // Apply selected editable permissions.
 
             $newIds = array_values(
                 array_unique(
                     array_merge(
-                        $existingProtected,
-                        $editableIds
+                        array_diff(
+                            $oldIds,
+                            $editableIds
+                        ),
+                        array_intersect(
+                            $requestedIds,
+                            $editableIds
+                        )
                     )
                 )
             );
 
-            // Keep unfinished Survey features restricted.
-
-            $surveyIds = Permission::query()
-                ->where('module', 'Survey')
-                ->pluck('id')
-                ->all();
-
-            $newIds = array_values(
-                array_diff($newIds, $surveyIds)
-            );
+            // Save role permissions.
 
             $lockedRole->permissions()
                 ->sync($newIds);
 
-            // Record newly granted permissions.
+            // Audit newly granted permissions.
 
             foreach (
                 array_diff($newIds, $oldIds) as $id
@@ -180,12 +176,16 @@ class RolePermissionController extends Controller
                     action: 'role_permission_granted',
                     targetRoleId: $lockedRole->id,
                     permissionId: $id,
-                    oldValues: ['allowed' => false],
-                    newValues: ['allowed' => true]
+                    oldValues: [
+                        'allowed' => false,
+                    ],
+                    newValues: [
+                        'allowed' => true,
+                    ]
                 );
             }
 
-            // Record revoked permissions.
+            // Audit revoked permissions.
 
             foreach (
                 array_diff($oldIds, $newIds) as $id
@@ -196,8 +196,12 @@ class RolePermissionController extends Controller
                     action: 'role_permission_revoked',
                     targetRoleId: $lockedRole->id,
                     permissionId: $id,
-                    oldValues: ['allowed' => true],
-                    newValues: ['allowed' => false]
+                    oldValues: [
+                        'allowed' => true,
+                    ],
+                    newValues: [
+                        'allowed' => false,
+                    ]
                 );
             }
         });

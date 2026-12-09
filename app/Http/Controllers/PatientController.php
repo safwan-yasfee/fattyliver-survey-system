@@ -52,26 +52,83 @@ class PatientController extends Controller
 
     public function create(): View
     {
+        abort_if(
+            auth()->user()?->hasRole('Surveyor'),
+            403
+        );
+
         Gate::authorize('create-patients');
+
         return view('patients.create');
     }
 
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize('create-patients');
+
+        // Surveyor registration authorization.
+
+        if ($request->user()->hasRole('Surveyor')) {
+
+            abort_unless(
+                $request->routeIs('surveyor.register.store'),
+                403
+            );
+
+            Gate::authorize('view-survey-dashboard');
+            Gate::authorize('view-assigned-patients');
+        }
+
+        // Validate patient registration information.
+
         $data = $request->validate([
-            'full_name' => ['required', 'string', 'max:255'],
+
+            'full_name' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+
             'date_of_birth' => [
                 'nullable',
                 'date',
                 'before_or_equal:today',
             ],
-            'sex' => ['nullable', 'in:Male,Female,Other'],
-            'occupation' => ['nullable', 'string', 'max:150'],
-            'education_level' => ['nullable', 'string', 'max:100'],
-            'address' => ['nullable', 'string', 'max:2000'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'residence_type' => ['nullable', 'in:Urban,Rural'],
+
+            'sex' => [
+                'nullable',
+                'in:Male,Female,Other',
+            ],
+
+            'occupation' => [
+                'nullable',
+                'string',
+                'max:150',
+            ],
+
+            'education_level' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'address' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
+
+            'email' => [
+                'nullable',
+                'email',
+                'max:255',
+            ],
+
+            'residence_type' => [
+                'nullable',
+                'in:Urban,Rural',
+            ],
+
             'phone' => [
                 'bail',
                 'nullable',
@@ -79,17 +136,31 @@ class PatientController extends Controller
                 'max:14',
                 'regex:/\A(?:01[3-9][0-9]{8}|\+8801[3-9][0-9]{8})\z/',
             ],
+
         ], [
+
             'phone.regex' =>
                 __('patient_messages.invalid_phone'),
+
             'phone.max' =>
                 __('patient_messages.phone_length'),
+
         ], [
-            'full_name' => __('patient_messages.full_name'),
-            'phone' => __('patient_messages.mobile_number'),
-            'education_level' => __('patient_messages.education_level'),
-            'residence_type' => __('patient_messages.residence'),
+
+            'full_name' =>
+                __('patient_messages.full_name'),
+
+            'phone' =>
+                __('patient_messages.mobile_number'),
+
+            'education_level' =>
+                __('patient_messages.education_level'),
+
+            'residence_type' =>
+                __('patient_messages.residence'),
         ]);
+
+        // Normalize Bangladesh mobile number.
 
         if (
             isset($data['phone']) &&
@@ -98,25 +169,49 @@ class PatientController extends Controller
             $data['phone'] = '+88' . $data['phone'];
         }
 
-        // Automatically generate a unique 8-character study code.
+        // Generate unique eight-character study code.
+
         do {
+
             $studyCode = 'FL' . str_pad(
                 (string) random_int(0, 999999),
                 6,
                 '0',
                 STR_PAD_LEFT
             );
+
         } while (
-            Patient::where('study_code', $studyCode)->exists()
+            Patient::withTrashed()
+                ->where('study_code', $studyCode)
+                ->exists()
         );
 
         $data['study_code'] = $studyCode;
 
+        // Create patient record.
+
         Patient::create($data);
+
+        // Redirect Surveyor to the restricted dashboard.
+
+        if ($request->user()->hasRole('Surveyor')) {
+
+            return redirect()
+                ->route('surveyor.dashboard')
+                ->with(
+                    'success',
+                    __('patient_messages.patient_registered')
+                );
+        }
+
+        // Redirect other authorized staff to patient list.
 
         return redirect()
             ->route('patients.index')
-            ->with('success', __('patient_messages.patient_registered'));
+            ->with(
+                'success',
+                __('patient_messages.patient_registered')
+            );
     }
 
     public function show(Patient $patient): View

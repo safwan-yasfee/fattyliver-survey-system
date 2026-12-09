@@ -94,11 +94,7 @@ class SurveyorController extends Controller
             ],
         ]);
 
-        DB::transaction(function () use (
-            $request,
-            $patient,
-            $data
-        ) {
+        DB::transaction(function () use ($request, $patient, $data) {
 
             $patient = Patient::query()
                 ->lockForUpdate()
@@ -122,9 +118,9 @@ class SurveyorController extends Controller
             $existing = DB::table(
                 'surveyor_patient_assignments'
             )->where(
-                'patient_id',
-                $patient->getKey()
-            )->first();
+                    'patient_id',
+                    $patient->getKey()
+                )->first();
 
             $values = [
                 'surveyor_id' => $surveyor->id,
@@ -267,6 +263,26 @@ class SurveyorController extends Controller
     | Survey Collection Form
     |--------------------------------------------------------------------------
     */
+    public function registrationForm(Request $request)
+    {
+        abort_unless(
+            $request->user()?->hasRole('Surveyor'),
+            403
+        );
+
+        Gate::authorize('view-survey-dashboard');
+        Gate::authorize('view-assigned-patients');
+        Gate::authorize('create-patients');
+
+        return response()
+            ->view('surveyor.index', [
+                'mode' => 'registration',
+            ])
+            ->header(
+                'Cache-Control',
+                'private, no-store'
+            );
+    }
 
     public function show(
         Request $request,
@@ -347,11 +363,7 @@ class SurveyorController extends Controller
             ],
         ]);
 
-        DB::transaction(function () use (
-            $request,
-            $patient,
-            $data
-        ) {
+        DB::transaction(function () use ($request, $patient, $data) {
 
             $patient = Patient::query()
                 ->lockForUpdate()
@@ -379,7 +391,7 @@ class SurveyorController extends Controller
             if (
                 $patient->date_of_birth &&
                 $data['survey_date'] <
-                    $patient->date_of_birth->toDateString()
+                $patient->date_of_birth->toDateString()
             ) {
                 throw ValidationException::withMessages([
                     'survey_date' =>

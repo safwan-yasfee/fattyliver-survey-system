@@ -244,7 +244,7 @@
                     {{ $users->getCollection()
                         ->filter(fn ($user) => in_array(
                             $user->role?->name,
-                            ['Doctor', 'Assistant'],
+                            ['Doctor', 'Assistant', 'Surveyor'],
                             true
                         ))->count() }}
 

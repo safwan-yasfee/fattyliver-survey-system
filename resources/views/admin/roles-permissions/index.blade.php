@@ -1,143 +1,154 @@
 @extends('layouts.patients')
 
-@section('title', 'Roles & Permissions')
+@section('title', 'Master Role Permissions')
 
 @push('styles')
 <style>
-    .rbac-page {
-        --rbac-primary: #18566c;
-        --rbac-border: #e2e8f0;
-    }
-
-    .rbac-hero {
+    .mp-hero {
         background: linear-gradient(135deg, #102b46, #18566c);
-        color: #fff;
+        color: #ffffff;
         border-radius: 18px;
-        padding: 30px;
+        padding: 28px;
         margin-bottom: 24px;
     }
 
-    .rbac-stat {
-        background: #fff;
-        border: 1px solid var(--rbac-border);
+    .mp-stat {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 14px;
-        padding: 22px;
+        padding: 20px;
         height: 100%;
     }
 
-    .rbac-icon {
-        width: 46px;
-        height: 46px;
-        border-radius: 12px;
-        background: #eaf3fb;
-        color: var(--rbac-primary);
-        display: grid;
-        place-items: center;
-        font-size: 21px;
-    }
-
-    .rbac-stat-number {
+    .mp-stat-number {
+        color: #18566c;
         font-size: 28px;
         font-weight: 700;
-        color: #102b46;
     }
 
-    .rbac-panel {
-        background: #fff;
-        border: 1px solid var(--rbac-border);
+    .mp-panel {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 16px;
         overflow: hidden;
     }
 
-    .rbac-panel-header {
-        padding: 22px;
-        border-bottom: 1px solid var(--rbac-border);
+    .mp-table {
+        min-width: 850px;
+        margin-bottom: 0;
     }
 
-    .rbac-role-tabs {
-        padding: 16px 22px;
-        background: #f8fafc;
-        border-bottom: 1px solid var(--rbac-border);
+    .mp-table th,
+    .mp-table td {
+        padding: 14px 16px;
+        vertical-align: middle;
+        border-color: #e2e8f0;
     }
 
-    .rbac-role-tabs .nav-link {
-        color: #475569;
-        border-radius: 9px;
-        font-weight: 600;
-        padding: 12px 20px;
+    .mp-table thead th {
+        background: #102b46;
+        color: #ffffff;
+        text-align: center;
+        white-space: nowrap;
     }
 
-    .rbac-role-tabs .nav-link.active {
-        background: var(--rbac-primary);
-        color: #fff;
+    .mp-table thead th:first-child {
+        text-align: left;
     }
 
-    .rbac-role-summary {
-        background: #f3f7fa;
-        border-radius: 12px;
-        padding: 20px;
-    }
-
-    .rbac-module {
-        border: 1px solid var(--rbac-border);
-        border-radius: 12px;
-        margin-bottom: 20px;
-        overflow: hidden;
-    }
-
-    .rbac-module-heading {
-        background: #f1f5f9;
-        padding: 14px 18px;
+    .mp-module th {
+        background: #eaf2f7;
+        color: #18566c;
         font-weight: 700;
-        color: #334155;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
     }
 
-    .rbac-permission-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 16px 18px;
-        border-bottom: 1px solid #edf2f7;
-    }
-
-    .rbac-permission-row:last-child {
-        border-bottom: 0;
-    }
-
-    .rbac-permission-name {
-        font-size: 14px;
+    .mp-permission-name {
+        min-width: 270px;
         font-weight: 600;
         color: #1e293b;
     }
 
-    .rbac-permission-code {
-        font-size: 12px;
+    .mp-permission-code {
+        font-size: 11px;
         color: #64748b;
+        font-weight: 400;
+        margin-top: 4px;
         overflow-wrap: anywhere;
     }
 
-    .rbac-permission-row .form-check-input {
-        width: 2.5rem;
-        height: 1.3rem;
-        cursor: pointer;
+    .mp-cell {
+        text-align: center;
+        min-width: 125px;
     }
 
-    .rbac-actions {
-        padding: 20px;
+    .mp-cell .form-check-input {
+        width: 21px;
+        height: 21px;
+        margin: 0;
+        cursor: pointer;
+        border-color: #94a3b8;
+    }
+
+    .mp-cell .form-check-input:checked {
+        background-color: #198754;
+        border-color: #198754;
+    }
+
+    .mp-cell .form-check-input:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .mp-locked {
+        display: block;
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 5px;
+    }
+
+    .mp-table tbody tr:hover {
         background: #f8fafc;
-        border-top: 1px solid var(--rbac-border);
+    }
+
+    .mp-table tfoot th,
+    .mp-table tfoot td {
+        background: #f1f5f9;
+    }
+
+    .mp-actions {
+        padding: 20px;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .mp-panel .table-responsive {
+        max-height: 75vh;
+        overflow: auto;
+    }
+
+    .mp-table thead {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+    }
+
+    .mp-table tfoot {
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
     }
 </style>
 @endpush
 
 @section('content')
 
-<div class="rbac-page">
+<div class="container-fluid py-3">
 
     {{-- Page heading --}}
 
-    <div class="rbac-hero">
+    <div class="mp-hero">
 
         <div class="d-flex flex-wrap
                     justify-content-between
@@ -146,25 +157,29 @@
             <div>
 
                 <div class="small text-white-50 mb-2">
-                    ADMINISTRATION / ACCESS CONTROL
+                    ADMINISTRATION / MASTER ACCESS CONTROL
                 </div>
 
                 <h1 class="h2 fw-bold mb-2">
+
                     <i class="bi bi-shield-lock me-2"></i>
-                    Roles & Permissions
+
+                    Master Role Permissions
+
                 </h1>
 
                 <p class="mb-0 text-white-50">
-                    Manage role-based access and system permissions.
+                    Configure access permissions for every staff role.
                 </p>
 
             </div>
 
-            <a href="{{ route('admin.users.index') }}"
+            <a href="{{ route('admin.user-access.index') }}"
                class="btn btn-light">
 
-                <i class="bi bi-people me-1"></i>
-                User Management
+                <i class="bi bi-person-gear me-1"></i>
+
+                Individual User Access
 
             </a>
 
@@ -172,11 +187,11 @@
 
     </div>
 
-    {{-- Feedback messages --}}
+    {{-- Success message --}}
 
     @if(session('success'))
 
-        <div class="alert alert-success">
+        <div class="alert alert-success" role="status">
 
             <i class="bi bi-check-circle me-2"></i>
 
@@ -186,9 +201,11 @@
 
     @endif
 
+    {{-- Validation errors --}}
+
     @if($errors->any())
 
-        <div class="alert alert-danger">
+        <div class="alert alert-danger" role="alert">
 
             @foreach($errors->all() as $error)
 
@@ -206,17 +223,13 @@
 
         <div class="col-md-6 col-xl-3">
 
-            <div class="rbac-stat">
+            <div class="mp-stat">
 
-                <div class="rbac-icon mb-3">
-                    <i class="bi bi-people"></i>
-                </div>
-
-                <div class="text-secondary small">
+                <div class="text-secondary small mb-2">
                     Total Roles
                 </div>
 
-                <div class="rbac-stat-number">
+                <div class="mp-stat-number">
                     {{ $roles->count() }}
                 </div>
 
@@ -226,17 +239,13 @@
 
         <div class="col-md-6 col-xl-3">
 
-            <div class="rbac-stat">
+            <div class="mp-stat">
 
-                <div class="rbac-icon mb-3">
-                    <i class="bi bi-shield-check"></i>
-                </div>
-
-                <div class="text-secondary small">
+                <div class="text-secondary small mb-2">
                     System Permissions
                 </div>
 
-                <div class="rbac-stat-number">
+                <div class="mp-stat-number">
                     {{ $permissions->count() }}
                 </div>
 
@@ -246,18 +255,14 @@
 
         <div class="col-md-6 col-xl-3">
 
-            <div class="rbac-stat">
+            <div class="mp-stat">
 
-                <div class="rbac-icon mb-3">
-                    <i class="bi bi-lock"></i>
+                <div class="text-secondary small mb-2">
+                    Staff Accounts
                 </div>
 
-                <div class="text-secondary small">
-                    Protected Permissions
-                </div>
-
-                <div class="rbac-stat-number">
-                    {{ $permissions->where('is_protected', true)->count() }}
+                <div class="mp-stat-number">
+                    {{ $roles->sum('users_count') }}
                 </div>
 
             </div>
@@ -266,18 +271,16 @@
 
         <div class="col-md-6 col-xl-3">
 
-            <div class="rbac-stat">
+            <div class="mp-stat">
 
-                <div class="rbac-icon mb-3">
-                    <i class="bi bi-person-badge"></i>
+                <div class="text-secondary small mb-2">
+                    Granted Role Permissions
                 </div>
 
-                <div class="text-secondary small">
-                    Total Staff Accounts
-                </div>
-
-                <div class="rbac-stat-number">
-                    {{ $roles->sum('users_count') }}
+                <div class="mp-stat-number">
+                    {{ $roles->sum(
+                        fn ($role) => $role->permissions->count()
+                    ) }}
                 </div>
 
             </div>
@@ -286,326 +289,303 @@
 
     </div>
 
-    {{-- Main permission panel --}}
+    {{-- Instructions --}}
 
-    <div class="rbac-panel">
+    <div class="alert alert-info">
 
-        <div class="rbac-panel-header">
+        <strong>
+            <i class="bi bi-info-circle me-1"></i>
+            Permission Management Instructions
+        </strong>
 
-            <h2 class="h5 fw-bold mb-1">
-                Role Permission Configuration
-            </h2>
+        <div class="small mt-2">
 
-            <p class="text-secondary small mb-0">
-                Select a role to review or configure its permissions.
-            </p>
-
-        </div>
-
-        {{-- Role tabs --}}
-
-        <div class="rbac-role-tabs">
-
-            <ul class="nav nav-pills flex-wrap gap-2"
-                role="tablist">
-
-                @foreach($roles as $role)
-
-                    <li class="nav-item"
-                        role="presentation">
-
-                        <button
-                            class="nav-link {{ $loop->first ? 'active' : '' }}"
-                            id="role-tab-{{ $role->id }}"
-                            data-bs-toggle="pill"
-                            data-bs-target="#role-{{ $role->id }}"
-                            type="button"
-                            role="tab"
-                            aria-controls="role-{{ $role->id }}"
-                            aria-selected="{{ $loop->first ? 'true' : 'false' }}">
-
-                            <i class="bi bi-person-badge me-1"></i>
-
-                            {{ $role->name }}
-
-                            <span class="badge bg-light text-dark ms-1">
-                                {{ $role->users_count }}
-                            </span>
-
-                        </button>
-
-                    </li>
-
-                @endforeach
-
-            </ul>
+            Checked boxes represent granted role permissions.
+            Unchecked boxes represent denied role permissions.
+            Locked permissions cannot be modified.
 
         </div>
 
-        {{-- Role tab content --}}
+        <div class="small mt-2">
 
-        <div class="tab-content">
+            Edit and save one role column at a time.
+            Changes affect all users of that role unless an
+            individual override exists.
 
-            @foreach($roles as $role)
+        </div>
 
-                @php
+    </div>
 
-                    $assignedIds = $role->permissions
-                        ->pluck('id')
-                        ->all();
+    {{-- Separate form for each role --}}
 
-                    $lockedRole = !in_array(
-                        $role->name,
-                        ['Doctor', 'Assistant'],
-                        true
-                    );
+    @foreach($roles as $role)
 
-                    $editablePermissions = [
-                        'view-patient-records',
-                        'create-patients',
-                        'manage-patient-records',
-                        'archive-patients',
-                    ];
+        <form id="role-form-{{ $role->id }}"
+              method="POST"
+              action="{{ route(
+                  'admin.roles-permissions.update',
+                  $role
+              ) }}">
 
-                @endphp
+            @csrf
 
-                <div
-                    class="tab-pane fade {{ $loop->first ? 'show active' : '' }}"
-                    id="role-{{ $role->id }}"
-                    role="tabpanel"
-                    aria-labelledby="role-tab-{{ $role->id }}">
+            @method('PATCH')
 
-                    <form method="POST"
-                          action="{{ route('admin.roles-permissions.update', $role) }}">
+        </form>
 
-                        @csrf
-                        @method('PATCH')
+    @endforeach
 
-                        <div class="p-4">
+    {{-- Master permission matrix --}}
 
-                            <div class="rbac-role-summary mb-4">
+    <div class="mp-panel">
 
-                                <div class="d-flex flex-wrap
-                                            justify-content-between
-                                            align-items-center gap-3">
+        <div class="p-4 border-bottom">
 
-                                    <div>
+            <div class="d-flex flex-wrap
+                        justify-content-between
+                        align-items-center gap-3">
 
-                                        <h3 class="h5 fw-bold mb-1">
-                                            {{ $role->name }}
-                                        </h3>
+                <div>
 
-                                        <div class="text-secondary small">
+                    <h2 class="h5 fw-bold mb-1">
+                        Master Permission Matrix
+                    </h2>
 
-                                            {{ $role->users_count }}
-                                            staff accounts
+                    <div class="small text-secondary">
 
-                                            &bull;
+                        {{ $permissions->count() }} permissions
 
-                                            {{ count($assignedIds) }}
-                                            assigned permissions
+                        across
 
-                                        </div>
+                        {{ $roles->count() }} roles
 
-                                    </div>
-
-                                    @if($lockedRole)
-
-                                        <span class="badge text-bg-secondary">
-
-                                            <i class="bi bi-lock me-1"></i>
-                                            Read Only
-
-                                        </span>
-
-                                    @else
-
-                                        <span class="badge text-bg-success">
-
-                                            <i class="bi bi-pencil me-1"></i>
-                                            Configurable
-
-                                        </span>
-
-                                    @endif
-
-                                </div>
-
-                            </div>
-
-                            @if($lockedRole)
-
-                                <div class="alert alert-info small">
-
-                                    <i class="bi bi-info-circle me-1"></i>
-
-                                    @if($role->name === 'Admin')
-
-                                        Administrator permissions
-                                        are protected.
-
-                                    @else
-
-                                        This role is temporarily
-                                        restricted from modification.
-
-                                    @endif
-
-                                </div>
-
-                            @endif
-
-                            {{-- Permission groups --}}
-
-                            @foreach($permissions->groupBy('module') as $module => $items)
-
-                                <div class="rbac-module">
-
-                                    <div class="rbac-module-heading">
-
-                                        <i class="bi bi-folder2-open me-2"></i>
-
-                                        {{ $module }} Permissions
-
-                                        <span class="badge bg-secondary float-end">
-
-                                            {{ $items->count() }}
-
-                                        </span>
-
-                                    </div>
-
-                                    @foreach($items as $permission)
-
-                                        @php
-
-                                            $checked = in_array(
-                                                $permission->id,
-                                                $assignedIds
-                                            );
-
-                                            $disabled = $lockedRole
-                                                || $permission->is_protected
-                                                || !in_array(
-                                                    $permission->name,
-                                                    $editablePermissions,
-                                                    true
-                                                );
-
-                                        @endphp
-
-                                        <div class="rbac-permission-row">
-
-                                            <div>
-
-                                                <label
-                                                    class="rbac-permission-name"
-                                                    for="permission-{{ $role->id }}-{{ $permission->id }}">
-
-                                                    {{ $permission->display_name }}
-
-                                                </label>
-
-                                                @if($permission->is_protected)
-
-                                                    <i class="bi bi-lock-fill
-                                                              text-secondary
-                                                              ms-1"></i>
-
-                                                @endif
-
-                                                <div class="rbac-permission-code">
-
-                                                    {{ $permission->name }}
-
-                                                </div>
-
-                                            </div>
-
-                                            <div class="d-flex
-                                                        align-items-center
-                                                        gap-3">
-
-                                                <span class="badge {{ $checked ? 'text-bg-success' : 'text-bg-light' }}">
-
-                                                    {{ $checked ? 'Granted' : 'Denied' }}
-
-                                                </span>
-
-                                                <div class="form-check form-switch mb-0">
-
-                                                    <input
-                                                        class="form-check-input"
-                                                        type="checkbox"
-                                                        role="switch"
-                                                        name="permissions[]"
-                                                        id="permission-{{ $role->id }}-{{ $permission->id }}"
-                                                        value="{{ $permission->id }}"
-                                                        @checked($checked)
-                                                        @disabled($disabled)>
-
-                                                </div>
-
-                                            </div>
-
-                                        </div>
-
-                                    @endforeach
-
-                                </div>
-
-                            @endforeach
-
-                        </div>
-
-                        @unless($lockedRole)
-
-                            <div class="rbac-actions">
-
-                                <div class="d-flex flex-wrap
-                                            justify-content-between
-                                            align-items-center gap-3">
-
-                                    <div class="small text-secondary">
-
-                                        <i class="bi bi-shield-check me-1"></i>
-
-                                        Permission changes will be
-                                        recorded in the audit logs.
-
-                                    </div>
-
-                                    <div class="d-flex gap-2">
-
-                                        <a href="{{ route('admin.roles-permissions.index') }}"
-                                           class="btn btn-outline-secondary">
-
-                                            Reset
-
-                                        </a>
-
-                                        <button type="submit"
-                                                class="btn btn-primary">
-
-                                            <i class="bi bi-check2-circle me-1"></i>
-
-                                            Save Permissions
-
-                                        </button>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        @endunless
-
-                    </form>
+                    </div>
 
                 </div>
 
-            @endforeach
+                <a href="{{ route(
+                        'admin.roles-permissions.index'
+                    ) }}"
+                   class="btn btn-outline-secondary btn-sm">
+
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+
+                    Reset Unsaved Changes
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered
+                          table-hover mp-table">
+
+                {{-- Role columns --}}
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">
+                            Section / Permission
+                        </th>
+
+                        @foreach($roles as $role)
+
+                            <th scope="col">
+
+                                {{ $role->name }}
+
+                                <div class="small fw-normal
+                                            text-white-50 mt-1">
+
+                                    {{ $role->users_count }} Users
+
+                                </div>
+
+                            </th>
+
+                        @endforeach
+
+                    </tr>
+
+                </thead>
+
+                {{-- Permission rows --}}
+
+                <tbody>
+
+                    @foreach(
+                        $permissions->groupBy('module')
+                        as $module => $items
+                    )
+
+                        <tr class="mp-module">
+
+                            <th colspan="{{ $roles->count() + 1 }}">
+
+                                <i class="bi bi-folder2-open me-2"></i>
+
+                                {{ $module }} Permissions
+
+                            </th>
+
+                        </tr>
+
+                        @foreach($items as $permission)
+
+                            <tr>
+
+                                <th scope="row"
+                                    class="mp-permission-name">
+
+                                    {{ $permission->display_name }}
+
+                                    <div class="mp-permission-code">
+
+                                        {{ $permission->name }}
+
+                                    </div>
+
+                                </th>
+
+                                @foreach($roles as $role)
+
+                                    @php
+
+                                        $editable =
+                                            $permissionService
+                                                ->canConfigure(
+                                                    $role->name,
+                                                    $permission
+                                                );
+
+                                        $checked =
+                                            $permissionService
+                                                ->roleMayUse(
+                                                    $role->name,
+                                                    $permission
+                                                )
+                                            && (
+                                                $role->permissions
+                                                    ->contains(
+                                                        'id',
+                                                        $permission->id
+                                                    )
+                                                || (
+                                                    $role->name === 'Admin'
+                                                    && $permissionService
+                                                        ->isAdminCore(
+                                                            $permission->name
+                                                        )
+                                                )
+                                            );
+
+                                    @endphp
+
+                                    <td class="mp-cell">
+
+                                        <input
+                                            type="checkbox"
+
+                                            class="form-check-input"
+
+                                            name="permissions[]"
+
+                                            value="{{ $permission->id }}"
+
+                                            id="permission-{{ $role->id }}-{{ $permission->id }}"
+
+                                            form="role-form-{{ $role->id }}"
+
+                                            aria-label="{{ $role->name }}: {{ $permission->display_name }}"
+
+                                            @checked($checked)
+
+                                            @disabled(!$editable)
+                                        >
+
+                                        @unless($editable)
+
+                                            <span class="mp-locked">
+
+                                                <i class="bi bi-lock-fill"></i>
+
+                                                Locked
+
+                                            </span>
+
+                                        @endunless
+
+                                    </td>
+
+                                @endforeach
+
+                            </tr>
+
+                        @endforeach
+
+                    @endforeach
+
+                </tbody>
+
+                {{-- Save buttons --}}
+
+                <tfoot>
+
+                    <tr>
+
+                        <th scope="row">
+                            Save Role Changes
+                        </th>
+
+                        @foreach($roles as $role)
+
+                            <td class="mp-cell">
+
+                                <button
+                                    type="submit"
+
+                                    form="role-form-{{ $role->id }}"
+
+                                    class="btn btn-primary btn-sm">
+
+                                    <i class="bi bi-check2-circle me-1"></i>
+
+                                    Save {{ $role->name }}
+
+                                </button>
+
+                            </td>
+
+                        @endforeach
+
+                    </tr>
+
+                </tfoot>
+
+            </table>
+
+        </div>
+
+        {{-- Audit notice --}}
+
+        <div class="mp-actions">
+
+            <div class="small text-secondary">
+
+                <i class="bi bi-shield-check me-1"></i>
+
+                All saved permission changes are recorded
+                in the Permission Audit Logs.
+
+                Individual user overrides take priority
+                over eligible role defaults.
+
+            </div>
 
         </div>
 

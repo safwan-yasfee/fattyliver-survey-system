@@ -16,12 +16,6 @@ use Illuminate\View\View;
 
 class UserPermissionController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Display User Access Management
-    |--------------------------------------------------------------------------
-    */
-
     public function index(Request $request): View
     {
         Gate::authorize('manage-user-access');
@@ -45,12 +39,6 @@ class UserPermissionController extends Controller
         ]);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Display Individual User Permissions
-    |--------------------------------------------------------------------------
-    */
-
     public function edit(
         User $user,
         PermissionService $service
@@ -62,6 +50,7 @@ class UserPermissionController extends Controller
             in_array($user->role?->name, [
                 'Doctor',
                 'Assistant',
+                'Surveyor',
             ], true),
             403
         );
@@ -91,19 +80,15 @@ class UserPermissionController extends Controller
             'overrides' => $overrides,
             'effectivePermissions' =>
                 $service->effectivePermissions($user),
+            'permissionService' => $service,
         ]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Update Individual User Permission
-    |--------------------------------------------------------------------------
-    */
 
     public function update(
         Request $request,
         User $user,
-        PermissionAuditService $audit
+        PermissionAuditService $audit,
+        PermissionService $service
     ): RedirectResponse {
 
         Gate::authorize('manage-user-access');
@@ -126,9 +111,15 @@ class UserPermissionController extends Controller
             ],
         ]);
 
-        DB::transaction(function () use ($request, $user, $validated, $audit) {
+        DB::transaction(function () use (
+            $request,
+            $user,
+            $validated,
+            $audit,
+            $service
+        ) {
 
-            // 1. Lock the selected user.
+            // Lock the selected user account.
 
             $account = User::query()
                 ->lockForUpdate()
@@ -138,38 +129,31 @@ class UserPermissionController extends Controller
                 in_array($account->role?->name, [
                     'Doctor',
                     'Assistant',
+                    'Surveyor',
                 ], true),
                 403,
                 'This account cannot be modified.'
             );
 
-            // 2. Retrieve the selected permission.
+            // Retrieve the selected permission.
 
             $permission = Permission::query()
-                ->findOrFail($validated['permission_id']);
+                ->findOrFail(
+                    $validated['permission_id']
+                );
 
-            // Only explicitly approved permissions
-            // are editable during this development phase.
+            // Apply the central permission policy.
 
-            $editablePermissions = [
-                'view-patient-records',
-                'create-patients',
-                'manage-patient-records',
-                'archive-patients',
-            ];
-
-            abort_if(
-                $permission->is_protected ||
-                !in_array(
-                    $permission->name,
-                    $editablePermissions,
-                    true
+            abort_unless(
+                $service->canConfigure(
+                    $account->role->name,
+                    $permission
                 ),
                 403,
-                'This permission is restricted.'
+                'This permission is restricted for this role.'
             );
 
-            // 3. Retrieve the previous override.
+            // Retrieve any existing individual override.
 
             $existing = UserPermission::query()
                 ->where('user_id', $account->id)
@@ -178,17 +162,19 @@ class UserPermissionController extends Controller
 
             $oldAccess = $existing === null
                 ? 'inherit'
-                : ($existing->allowed ? 'grant' : 'deny');
+                : ($existing->allowed
+                    ? 'grant'
+                    : 'deny');
 
             $newAccess = $validated['access'];
 
-            // 4. Skip unchanged permissions.
+            // Skip unchanged permissions.
 
             if ($oldAccess === $newAccess) {
                 return;
             }
 
-            // 5. Restore role-based inheritance.
+            // Restore role-based inheritance.
 
             if ($newAccess === 'inherit') {
 
@@ -198,16 +184,18 @@ class UserPermissionController extends Controller
 
             } else {
 
-                // 6. Save individual grant or denial.
+                // Grant or deny individual permission.
 
                 UserPermission::updateOrCreate(
                     [
                         'user_id' => $account->id,
 
-                        'permission_id' => $permission->id,
+                        'permission_id' =>
+                            $permission->id,
                     ],
                     [
-                        'allowed' => $newAccess === 'grant',
+                        'allowed' =>
+                            $newAccess === 'grant',
 
                         'granted_by' =>
                             $request->user()->id,
@@ -219,7 +207,7 @@ class UserPermissionController extends Controller
                     : 'user_permission_denied';
             }
 
-            // 7. Record the permission change.
+            // Record the change in permission audit logs.
 
             $audit->record(
                 request: $request,
