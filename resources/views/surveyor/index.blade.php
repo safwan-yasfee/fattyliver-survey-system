@@ -55,7 +55,7 @@
             <h1>{{ $pageTitle }}</h1>
             <p>Clinical research · Patient coordination · Secure survey management</p>
         </section>
-        
+
 
         @if($errors->any())
 
@@ -854,7 +854,7 @@
 
         @endif
 
-    
+
 </div>
 @endsection
 
