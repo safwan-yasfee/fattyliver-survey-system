@@ -1,21 +1,16 @@
-
 @extends('layouts.patients')
 
-@section('title', 'Full Patient History')
+@section('title', __('clinical_history.Full Patient History'))
 
 @push('styles')
 <style>
-
-    /* ========================================
-       FULL PATIENT HISTORY
-    ======================================== */
 
     .patient-history {
         color: #23384d;
         font-size: 14px;
     }
 
-    /* Page header */
+    /* Page Header */
 
     .history-page-header {
         display: flex;
@@ -41,7 +36,7 @@
         margin-bottom: 8px;
     }
 
-    /* Patient identity banner */
+    /* Patient Identity Banner */
 
     .history-banner {
         background: linear-gradient(120deg, #0f2a43, #205879);
@@ -76,7 +71,7 @@
         line-height: 1.8;
     }
 
-    /* Report information */
+    /* Report Information */
 
     .history-report-meta {
         background: #eef6fc;
@@ -139,7 +134,7 @@
         line-height: 1.2;
     }
 
-    /* Navigation sidebar */
+    /* Navigation Sidebar */
 
     .history-navigation {
         background: #ffffff;
@@ -179,7 +174,7 @@
         font-size: 16px;
     }
 
-    /* Report cards */
+    /* Report Cards */
 
     .history-card {
         background: #ffffff;
@@ -222,7 +217,7 @@
         padding: 23px;
     }
 
-    /* Existing record partial */
+    /* Record Details */
 
     .history-value {
         white-space: pre-wrap;
@@ -243,7 +238,7 @@
         margin-bottom: 14px;
     }
 
-    /* Study visit table */
+    /* Study Visit Table */
 
     .history-table {
         font-size: 13px;
@@ -266,7 +261,7 @@
         vertical-align: middle;
     }
 
-    /* Visit status badges */
+    /* Visit Status */
 
     .history-status {
         display: inline-block;
@@ -291,7 +286,7 @@
         color: #64748b;
     }
 
-    /* Individual visit heading */
+    /* Individual Visit */
 
     .history-visit {
         margin-bottom: 32px;
@@ -319,7 +314,7 @@
         margin-bottom: 7px;
     }
 
-    /* Medication cards */
+    /* Medication Records */
 
     .history-medication {
         padding: 18px;
@@ -351,7 +346,7 @@
         font-size: 13px;
     }
 
-    /* Action buttons */
+    /* Buttons */
 
     .patient-history .btn {
         padding: 10px 16px;
@@ -359,6 +354,8 @@
         font-size: 13px;
         font-weight: 600;
     }
+
+    /* Confidentiality */
 
     .history-confidential {
         background: #edf7f3;
@@ -370,13 +367,31 @@
         line-height: 1.8;
     }
 
-    /* Responsive layout */
+    /* Bangla Typography */
+
+    html[lang="bn"] .history-eyebrow {
+        letter-spacing: .3px;
+    }
+
+    html[lang="bn"] .patient-history {
+        line-height: 1.8;
+    }
+
+    html[lang="bn"] .history-navigation a,
+    html[lang="bn"] .history-card-header h2,
+    html[lang="bn"] .history-card-header h3 {
+        line-height: 1.7;
+    }
+
+    /* Responsive Layout */
 
     @media (min-width: 1200px) {
+
         .history-sidebar {
             position: sticky;
             top: 90px;
         }
+
     }
 
     @media (max-width: 767px) {
@@ -397,7 +412,7 @@
 
     }
 
-    /* A4 print formatting */
+    /* A4 Print Formatting */
 
     @media print {
 
@@ -504,16 +519,132 @@
 </style>
 @endpush
 
+
 @section('content')
 
 @php
 
-    $timePoints = [
-        'baseline' => 'Baseline',
-        'month_3' => '3 Months',
-        'month_6' => '6 Months',
-        'month_12' => '12 Months',
+    /*
+    |--------------------------------------------------------------------------
+    | Translation Helper
+    |--------------------------------------------------------------------------
+    */
+
+    $t = static function (string $label): string {
+
+        $key = 'clinical_history.' . $label;
+
+        $translated = __($key);
+
+        return $translated === $key
+            ? $label
+            : $translated;
+    };
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Additional Section Title Translations
+    |--------------------------------------------------------------------------
+    */
+
+    $sectionLabels = [
+
+        'Medical History' => __('ui.medical_history'),
+
+        'Lifestyle & Diet' => __('ui.lifestyle'),
+
+        'Lifestyle and Diet' => __('ui.lifestyle'),
+
+        'Anthropometric & Vitals' => __('ui.vitals'),
+
+        'Anthropometric and Vitals' => __('ui.vitals'),
+
+        'Vitals' => __('ui.vitals'),
+
+        'Biochemical / Laboratory Results' => __('ui.lab_results'),
+
+        'Laboratory Results' => __('ui.lab_results'),
+
+        'Lab Results' => __('ui.lab_results'),
+
+        'Imaging' => __('ui.imaging'),
+
+        'Medication & Adherence' => __('ui.adherence'),
+
+        'Treatment' => __('ui.treatment'),
+
+        'Adverse Events' => __('ui.adverse_events'),
+
+        'Diet & Exercise Counselling' => __('ui.counselling'),
+
+        'Diet and Exercise Counselling' => __('ui.counselling'),
+
+        'Follow-up Notes' => __('ui.follow_up'),
+
+        'Doctor Suggestions' => __('ui.doctor_suggestion'),
+
+        'Eligibility' => __('ui.eligibility'),
+
+        'Consent' => __('ui.consent'),
+
     ];
+
+
+    $translateSection = static function (string $label)
+        use ($sectionLabels, $t): string {
+
+        return $sectionLabels[$label] ?? $t($label);
+    };
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Localized Date Display
+    |--------------------------------------------------------------------------
+    */
+
+    $formatDate = static function (
+        $date,
+        string $format = 'd M Y'
+    ): string {
+
+        if (!$date) {
+
+            return '—';
+
+        }
+
+        return \Carbon\Carbon::parse($date)
+            ->locale(app()->getLocale())
+            ->translatedFormat($format);
+    };
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Study Time Points
+    |--------------------------------------------------------------------------
+    */
+
+    $timePoints = [
+
+        'baseline' => __('ui.baseline'),
+
+        'month_3' => __('ui.month_3'),
+
+        'month_6' => __('ui.month_6'),
+
+        'month_12' => __('ui.month_12'),
+
+    ];
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Visit Statistics
+    |--------------------------------------------------------------------------
+    */
 
     $recordedTimePoints = $visitHistory
         ->pluck('visit.time_point')
@@ -531,33 +662,47 @@
 
 @endphp
 
+
 <article class="patient-history">
 
-    {{-- Page heading --}}
+    {{-- =====================================
+         PAGE HEADING
+    ====================================== --}}
 
     <header class="history-page-header">
 
         <div>
 
             <p class="history-eyebrow">
-                CLINICAL WORKSPACE / PATIENT HISTORY
+
+                {{ $t('CLINICAL WORKSPACE / PATIENT HISTORY') }}
+
             </p>
 
-            <h1>Full Patient History</h1>
+            <h1>
+
+                {{ $t('Full Patient History') }}
+
+            </h1>
 
             <p class="text-secondary mb-0">
-                Review patient records and longitudinal clinical information.
+
+                {{ $t('Review patient records and longitudinal clinical information.') }}
+
             </p>
 
         </div>
+
 
         <div class="d-flex flex-wrap gap-2 history-controls">
 
             <a href="{{ route('patients.show', $patient) }}"
                class="btn btn-outline-secondary">
 
-                <i class="bi bi-arrow-left me-1"></i>
-                Patient Profile
+                <i class="bi bi-arrow-left me-1"
+                   aria-hidden="true"></i>
+
+                {{ $t('Patient Profile') }}
 
             </a>
 
@@ -567,8 +712,10 @@
                 class="btn btn-primary"
             >
 
-                <i class="bi bi-printer me-1"></i>
-                Print / Save as PDF
+                <i class="bi bi-printer me-1"
+                   aria-hidden="true"></i>
+
+                {{ $t('Print / Save as PDF') }}
 
             </button>
 
@@ -576,7 +723,10 @@
 
     </header>
 
-    {{-- Patient identity --}}
+
+    {{-- =====================================
+         PATIENT IDENTITY BANNER
+    ====================================== --}}
 
     <section class="history-banner">
 
@@ -590,15 +740,23 @@
 
             <div>
 
-                <h2>{{ $patient->full_name }}</h2>
+                <h2>
+
+                    {{ $patient->full_name }}
+
+                </h2>
 
                 <div class="history-banner-details">
 
-                    Study Code: {{ $patient->study_code }}
+                    {{ $t('Study Code') }}:
+
+                    {{ $patient->study_code }}
 
                     <br>
 
-                    Patient ID: #{{ $patient->patient_id }}
+                    {{ $t('Patient ID') }}:
+
+                    #{{ $patient->patient_id }}
 
                 </div>
 
@@ -608,27 +766,45 @@
 
     </section>
 
-    {{-- Report generation details --}}
+
+    {{-- =====================================
+         REPORT GENERATION DETAILS
+    ====================================== --}}
 
     <div class="history-report-meta">
 
-        <i class="bi bi-file-earmark-text me-2"></i>
+        <i class="bi bi-file-earmark-text me-2"
+           aria-hidden="true"></i>
 
-        <strong>Report Generated:</strong>
+        <strong>
 
-        {{ $generatedAt->format('d M Y H:i') }}
+            {{ $t('Report Generated:') }}
+
+        </strong>
+
+        {{ $formatDate($generatedAt, 'd M Y H:i') }}
 
         <span class="mx-2">|</span>
 
-        <strong>Generated By:</strong>
+        <strong>
+
+            {{ $t('Generated By:') }}
+
+        </strong>
 
         {{ $generatedBy }}
 
     </div>
 
-    {{-- Study statistics --}}
+
+    {{-- =====================================
+         STUDY STATISTICS
+    ====================================== --}}
 
     <div class="row g-3 mb-4 history-stats">
+
+
+        {{-- Recorded Visits --}}
 
         <div class="col-md-4">
 
@@ -636,18 +812,23 @@
 
                 <div class="history-stat-icon">
 
-                    <i class="bi bi-calendar2-week"></i>
+                    <i class="bi bi-calendar2-week"
+                       aria-hidden="true"></i>
 
                 </div>
 
                 <div>
 
                     <p class="history-stat-label">
-                        Recorded Visits
+
+                        {{ $t('Recorded Visits') }}
+
                     </p>
 
                     <p class="history-stat-value">
+
                         {{ count($recordedTimePoints) }}
+
                     </p>
 
                 </div>
@@ -655,6 +836,9 @@
             </section>
 
         </div>
+
+
+        {{-- Completed Visits --}}
 
         <div class="col-md-4">
 
@@ -662,18 +846,23 @@
 
                 <div class="history-stat-icon green">
 
-                    <i class="bi bi-calendar2-check"></i>
+                    <i class="bi bi-calendar2-check"
+                       aria-hidden="true"></i>
 
                 </div>
 
                 <div>
 
                     <p class="history-stat-label">
-                        Completed Visits
+
+                        {{ $t('Completed Visits') }}
+
                     </p>
 
                     <p class="history-stat-value">
+
                         {{ $completedVisits }}
+
                     </p>
 
                 </div>
@@ -682,24 +871,32 @@
 
         </div>
 
+
+        {{-- Scheduled Visits --}}
+
         <div class="col-md-4">
 
             <section class="history-stat">
 
                 <div class="history-stat-icon amber">
 
-                    <i class="bi bi-calendar-event"></i>
+                    <i class="bi bi-calendar-event"
+                       aria-hidden="true"></i>
 
                 </div>
 
                 <div>
 
                     <p class="history-stat-label">
-                        Scheduled Visits
+
+                        {{ $t('Scheduled Visits') }}
+
                     </p>
 
                     <p class="history-stat-value">
+
                         {{ $scheduledVisits }}
+
                     </p>
 
                 </div>
@@ -710,51 +907,76 @@
 
     </div>
 
+
     <div class="row g-4">
 
-        {{-- Report navigation --}}
+
+        {{-- =================================
+             REPORT NAVIGATION
+        ================================== --}}
 
         <div class="col-12 col-xl-3 history-sidebar-column">
 
             <aside class="history-sidebar">
 
                 <nav class="history-navigation"
-                     aria-label="Patient history sections">
+                     aria-label="{{ $t('Patient history sections') }}">
 
                     <h2>
 
-                        <i class="bi bi-list-ul me-1"></i>
-                        Report Sections
+                        <i class="bi bi-list-ul me-1"
+                           aria-hidden="true"></i>
+
+                        {{ $t('Report Sections') }}
 
                     </h2>
 
+
+                    {{-- Patient Profile Link --}}
+
                     <a href="#history-profile">
 
-                        <i class="bi bi-person-vcard"></i>
+                        <i class="bi bi-person-vcard"
+                           aria-hidden="true"></i>
 
-                        Patient Profile
+                        {{ $t('Patient Profile') }}
 
                     </a>
+
+
+                    {{-- Patient Section Links --}}
 
                     @foreach ($patientSections as $section)
 
                         <a href="#patient-history-section-{{ $loop->index }}">
 
-                            <i class="bi bi-file-earmark-medical"></i>
+                            <i class="bi bi-file-earmark-medical"
+                               aria-hidden="true"></i>
 
-                            <span>{{ $section['title'] }}</span>
+                            <span>
+
+                                {{ $translateSection($section['title']) }}
+
+                            </span>
 
                         </a>
 
                     @endforeach
 
+
+                    {{-- Study Visit Summary Link --}}
+
                     <a href="#history-visit-summary">
 
-                        <i class="bi bi-calendar2-week"></i>
+                        <i class="bi bi-calendar2-week"
+                           aria-hidden="true"></i>
 
-                        Study Visit Summary
+                        {{ $t('Study Visit Summary') }}
 
                     </a>
+
+
+                    {{-- Individual Visit Links --}}
 
                     @foreach ($visitHistory as $entry)
 
@@ -762,7 +984,8 @@
 
                         <a href="#history-visit-{{ $visit->visit_id }}">
 
-                            <i class="bi bi-folder2-open"></i>
+                            <i class="bi bi-folder2-open"
+                               aria-hidden="true"></i>
 
                             {{ $timePoints[$visit->time_point]
                                 ?? $visit->time_point }}
@@ -777,11 +1000,15 @@
 
         </div>
 
-        {{-- Main report content --}}
+
+        {{-- =================================
+             MAIN REPORT CONTENT
+        ================================== --}}
 
         <div class="col-12 col-xl-9 history-report-content">
 
-            {{-- Patient profile --}}
+
+            {{-- Patient Profile --}}
 
             <section class="history-card"
                      id="history-profile">
@@ -790,11 +1017,16 @@
 
                     <span class="history-card-icon">
 
-                        <i class="bi bi-person-vcard"></i>
+                        <i class="bi bi-person-vcard"
+                           aria-hidden="true"></i>
 
                     </span>
 
-                    <h2>Patient Profile</h2>
+                    <h2>
+
+                        {{ $t('Patient Profile') }}
+
+                    </h2>
 
                 </header>
 
@@ -808,7 +1040,10 @@
 
             </section>
 
-            {{-- Patient-level history sections --}}
+
+            {{-- =================================
+                 PATIENT-LEVEL HISTORY SECTIONS
+            ================================== --}}
 
             @foreach ($patientSections as $section)
 
@@ -821,11 +1056,16 @@
 
                         <span class="history-card-icon">
 
-                            <i class="bi bi-clipboard2-pulse"></i>
+                            <i class="bi bi-clipboard2-pulse"
+                               aria-hidden="true"></i>
 
                         </span>
 
-                        <h2>{{ $section['title'] }}</h2>
+                        <h2>
+
+                            {{ $translateSection($section['title']) }}
+
+                        </h2>
 
                     </header>
 
@@ -841,7 +1081,10 @@
 
             @endforeach
 
-            {{-- Study visit summary --}}
+
+            {{-- =================================
+                 STUDY VISIT SUMMARY
+            ================================== --}}
 
             <section class="history-card"
                      id="history-visit-summary">
@@ -850,11 +1093,16 @@
 
                     <span class="history-card-icon">
 
-                        <i class="bi bi-calendar2-week"></i>
+                        <i class="bi bi-calendar2-week"
+                           aria-hidden="true"></i>
 
                     </span>
 
-                    <h2>Study Visit Summary</h2>
+                    <h2>
+
+                        {{ $t('Study Visit Summary') }}
+
+                    </h2>
 
                 </header>
 
@@ -867,15 +1115,39 @@
                             <thead>
 
                                 <tr>
-                                    <th scope="col">Time Point</th>
-                                    <th scope="col">Due Date</th>
-                                    <th scope="col">Status</th>
-                                    <th scope="col">Completed On</th>
+
+                                    <th scope="col">
+
+                                        {{ $t('Time Point') }}
+
+                                    </th>
+
+                                    <th scope="col">
+
+                                        {{ $t('Due Date') }}
+
+                                    </th>
+
+                                    <th scope="col">
+
+                                        {{ $t('Status') }}
+
+                                    </th>
+
+                                    <th scope="col">
+
+                                        {{ $t('Completed On') }}
+
+                                    </th>
+
                                 </tr>
 
                             </thead>
 
+
                             <tbody>
+
+                                {{-- Recorded Visits --}}
 
                                 @foreach ($visitHistory as $entry)
 
@@ -895,11 +1167,13 @@
 
                                         </td>
 
+
                                         <td>
 
-                                            {{ $visit->due_date?->format('d M Y') ?? '—' }}
+                                            {{ $formatDate($visit->due_date) }}
 
                                         </td>
+
 
                                         <td>
 
@@ -907,7 +1181,7 @@
 
                                                 <span class="history-status history-completed">
 
-                                                    Completed
+                                                    {{ $t('Completed') }}
 
                                                 </span>
 
@@ -915,7 +1189,7 @@
 
                                                 <span class="history-status history-scheduled">
 
-                                                    Scheduled
+                                                    {{ $t('Scheduled') }}
 
                                                 </span>
 
@@ -923,15 +1197,22 @@
 
                                         </td>
 
+
                                         <td>
 
-                                            {{ $visit->visited_at?->format('d M Y H:i') ?? '—' }}
+                                            {{ $formatDate(
+                                                $visit->visited_at,
+                                                'd M Y H:i'
+                                            ) }}
 
                                         </td>
 
                                     </tr>
 
                                 @endforeach
+
+
+                                {{-- Unscheduled Time Points --}}
 
                                 @foreach ($timePoints as $key => $label)
 
@@ -951,7 +1232,7 @@
 
                                                 <span class="history-status history-unscheduled">
 
-                                                    Unscheduled
+                                                    {{ $t('Unscheduled') }}
 
                                                 </span>
 
@@ -975,7 +1256,10 @@
 
             </section>
 
-            {{-- Individual study visit records --}}
+
+            {{-- =================================
+                 INDIVIDUAL STUDY VISIT RECORDS
+            ================================== --}}
 
             @foreach ($visitHistory as $entry)
 
@@ -986,39 +1270,54 @@
                     id="history-visit-{{ $visit->visit_id }}"
                 >
 
+
+                    {{-- Individual Visit Heading --}}
+
                     <header class="history-visit-header">
 
                         <div>
 
                             <h2>
 
-                                <i class="bi bi-folder2-open me-2"></i>
+                                <i class="bi bi-folder2-open me-2"
+                                   aria-hidden="true"></i>
 
                                 {{ $timePoints[$visit->time_point]
                                     ?? $visit->time_point }}
 
-                                — Visit Records
+                                —
+
+                                {{ $t('Visit Records') }}
 
                             </h2>
 
                             <p class="small text-secondary mb-0">
 
-                                Due Date:
+                                {{ $t('Due Date') }}:
 
-                                {{ $visit->due_date?->format('d M Y') ?? 'Not recorded' }}
+                                {{ $visit->due_date
+                                    ? $formatDate($visit->due_date)
+                                    : $t('Not recorded') }}
 
-                                · Visit ID: {{ $visit->visit_id }}
+                                ·
+
+                                {{ $t('Visit ID') }}:
+
+                                {{ $visit->visit_id }}
 
                             </p>
 
                         </div>
 
+
                         @if ($visit->visited_at)
 
                             <span class="history-status history-completed">
 
-                                <i class="bi bi-check-circle me-1"></i>
-                                Completed
+                                <i class="bi bi-check-circle me-1"
+                                   aria-hidden="true"></i>
+
+                                {{ $t('Completed') }}
 
                             </span>
 
@@ -1026,8 +1325,10 @@
 
                             <span class="history-status history-scheduled">
 
-                                <i class="bi bi-calendar-event me-1"></i>
-                                Scheduled
+                                <i class="bi bi-calendar-event me-1"
+                                   aria-hidden="true"></i>
+
+                                {{ $t('Scheduled') }}
 
                             </span>
 
@@ -1035,7 +1336,8 @@
 
                     </header>
 
-                    {{-- Clinical visit sections --}}
+
+                    {{-- Clinical Visit Sections --}}
 
                     @foreach ($entry['sections'] as $section)
 
@@ -1045,11 +1347,16 @@
 
                                 <span class="history-card-icon">
 
-                                    <i class="bi bi-journal-medical"></i>
+                                    <i class="bi bi-journal-medical"
+                                       aria-hidden="true"></i>
 
                                 </span>
 
-                                <h3>{{ $section['title'] }}</h3>
+                                <h3>
+
+                                    {{ $translateSection($section['title']) }}
+
+                                </h3>
 
                             </header>
 
@@ -1065,7 +1372,10 @@
 
                     @endforeach
 
-                    {{-- Treatment and adherence --}}
+
+                    {{-- =================================
+                         TREATMENT AND MEDICATION ADHERENCE
+                    ================================== --}}
 
                     <section class="history-card">
 
@@ -1073,35 +1383,52 @@
 
                             <span class="history-card-icon">
 
-                                <i class="bi bi-capsule"></i>
+                                <i class="bi bi-capsule"
+                                   aria-hidden="true"></i>
 
                             </span>
 
-                            <h3>Treatment & Medication Adherence</h3>
+                            <h3>
+
+                                {{ $t('Treatment & Medication Adherence') }}
+
+                            </h3>
 
                         </header>
 
+
                         <div class="history-card-body">
+
+
+                            {{-- Treatment Module Not Available --}}
 
                             @if ($entry['medications'] === null)
 
                                 <div class="history-empty">
 
-                                    <i class="bi bi-info-circle me-1"></i>
+                                    <i class="bi bi-info-circle me-1"
+                                       aria-hidden="true"></i>
 
-                                    Treatment records are not available.
+                                    {{ $t('Treatment records are not available.') }}
 
                                 </div>
+
+
+                            {{-- No Treatment Records --}}
 
                             @elseif ($entry['medications']->isEmpty())
 
                                 <div class="history-empty">
 
-                                    <i class="bi bi-clipboard me-1"></i>
+                                    <i class="bi bi-clipboard me-1"
+                                       aria-hidden="true"></i>
 
-                                    No treatment records entered.
+                                    {{ $t('No treatment records entered.') }}
 
                                 </div>
+
+
+                            {{-- Existing Medication Records --}}
 
                             @else
 
@@ -1111,30 +1438,42 @@
 
                                         <h4>
 
-                                            <i class="bi bi-capsule me-1"></i>
+                                            <i class="bi bi-capsule me-1"
+                                               aria-hidden="true"></i>
 
-                                            Treatment {{ $loop->iteration }}
+                                            {{ $t('Treatment') }}
+
+                                            {{ $loop->iteration }}
 
                                         </h4>
 
+
                                         @include('patients.partials.history-records', [
+
                                             'records' => collect([
                                                 $medication['details'],
                                             ]),
+
                                         ])
+
 
                                         <hr>
 
+
                                         <h5>
 
-                                            <i class="bi bi-clipboard2-check me-1"></i>
+                                            <i class="bi bi-clipboard2-check me-1"
+                                               aria-hidden="true"></i>
 
-                                            Adherence Assessment
+                                            {{ $t('Adherence Assessment') }}
 
                                         </h5>
 
+
                                         @include('patients.partials.history-records', [
+
                                             'records' => $medication['adherence'],
+
                                         ])
 
                                     </article>
@@ -1151,23 +1490,25 @@
 
             @endforeach
 
-            {{-- Confidentiality notice --}}
+
+            {{-- =================================
+                 CONFIDENTIALITY NOTICE
+            ================================== --}}
 
             <div class="history-confidential">
 
                 <strong>
 
-                    <i class="bi bi-shield-lock me-1"></i>
+                    <i class="bi bi-shield-lock me-1"
+                       aria-hidden="true"></i>
 
-                    Confidential Medical Record
+                    {{ $t('Confidential Medical Record') }}
 
                 </strong>
 
                 <p class="mb-0 mt-2">
 
-                    Confidential — for authorized medical use only.
-
-                    Not recorded does not mean absent or normal.
+                    {{ $t('Confidential — for authorized medical use only. Not recorded does not mean absent or normal.') }}
 
                 </p>
 
@@ -1181,11 +1522,22 @@
 
 @endsection
 
+
+{{-- =========================================
+     PRINT JAVASCRIPT
+========================================= --}}
+
 @push('scripts')
+
 <script>
 
     document.getElementById('print-patient-history')
-        ?.addEventListener('click', () => window.print());
+        ?.addEventListener('click', () => {
+
+            window.print();
+
+        });
 
 </script>
+
 @endpush

@@ -54,7 +54,7 @@ class EligibilityReviewController extends Controller
             ],
         ], [
             'notes.required_if' =>
-                'Explain why the patient is not eligible.',
+                __('consent_messages.eligibility_reason_required'),
         ]);
 
         $review = $patient->eligibilityReviews()->make([
@@ -70,7 +70,7 @@ class EligibilityReviewController extends Controller
             ->route('patients.eligibility.edit', $patient)
             ->with(
                 'success',
-                'Eligibility review saved successfully.'
+                __('consent_messages.eligibility_saved')
             );
     }
 }

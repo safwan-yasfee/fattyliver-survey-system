@@ -3,34 +3,62 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Services\PermissionService;
 
 final class StudyUiAccess
 {
+    /*
+    |--------------------------------------------------------------------------
+    | Get User Role
+    |--------------------------------------------------------------------------
+    */
+
     public static function role(?User $user): string
     {
-        return strtolower(trim((string) $user?->role?->name));
+        return strtolower(
+            trim((string) $user?->role?->name)
+        );
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Check Study UI Permission
+    |--------------------------------------------------------------------------
+    */
 
     public static function allows(
         ?User $user,
         string $ability
     ): bool {
+
         if (
-            ! $user ||
-            (int) $user->is_active !== 1 ||
-            $user->status !== 'active'
+            !$user ||
+            !$user->isActive() ||
+            $user->requiresPasswordSetup()
         ) {
             return false;
         }
 
-        $roles = match ($ability) {
-            'admin' => ['admin'],
-            'write' => ['admin', 'assistant'],
-            'advice', 'export' => ['admin', 'doctor'],
-            'view' => ['admin', 'doctor', 'assistant'],
-            default => [],
+        $permission = match ($ability) {
+
+            'admin' => 'manage-users',
+
+            'write' => 'write-study-records',
+
+            'advice' => 'write-study-advice',
+
+            'export' => 'export-study-records',
+
+            'view' => 'view-patient-records',
+
+            default => null,
         };
 
-        return in_array(self::role($user), $roles, true);
+        if ($permission === null) {
+            return false;
+        }
+
+        return app(PermissionService::class)
+            ->allows($user, $permission);
     }
 }

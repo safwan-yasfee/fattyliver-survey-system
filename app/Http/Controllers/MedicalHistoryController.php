@@ -28,6 +28,7 @@ class MedicalHistoryController extends Controller
         Patient $patient
     ): RedirectResponse {
         Gate::authorize('view-patient-records');
+        Gate::authorize('edit-medical-history');
 
         $rules = [
             'mash_diagnosis_date' => [
@@ -160,12 +161,12 @@ class MedicalHistoryController extends Controller
         }
 
         $data = $request->validate($rules, [], [
-            'mash_diagnosis_date' => 'MASH diagnosis date',
-            'mash_duration_months' => 'MASH duration in months',
-            'liver_biopsy_date' => 'liver biopsy date',
-            'diabetes_duration_months' => 'diabetes duration in months',
-            'alcohol_grams_per_day' => 'alcohol amount in grams per day',
-            'alcohol_duration_years' => 'alcohol duration in years',
+            'mash_diagnosis_date' => __('patient_messages.mash_diagnosis_date'),
+            'mash_duration_months' => __('patient_messages.mash_duration'),
+            'liver_biopsy_date' => __('patient_messages.biopsy_date'),
+            'diabetes_duration_months' => __('patient_messages.diabetes_duration'),
+            'alcohol_grams_per_day' => __('patient_messages.alcohol_amount'),
+            'alcohol_duration_years' => __('patient_messages.alcohol_duration'),
         ]);
 
         // Clear previously saved dependent values when changed to No.
@@ -188,7 +189,7 @@ class MedicalHistoryController extends Controller
             ->route('patients.medical-history.edit', $patient)
             ->with(
                 'success',
-                'Medical history saved successfully.'
+                __('patient_messages.medical_history_saved')
             );
     }
 }

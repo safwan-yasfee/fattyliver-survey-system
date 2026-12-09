@@ -1,11 +1,13 @@
 <?php
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
+use App\Support\StudyAudit;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -14,55 +16,35 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class UserController extends Controller
 {
-    private function adminOnly(Request $request): void
-    {
-        $admin = $request->user();
+    private const ALLOWED_ROLES = [
+        'Admin',
+        'Doctor',
+        'Assistant',
+        'Surveyor',
+    ];
 
-        $role = $admin
-            ? DB::table('roles')
-                ->where('id', $admin->role_id)
-                ->value('name')
-            : null;
+    // 1. Display user management page
 
-        abort_unless(
-            $admin &&
-            (int) $admin->is_active === 1 &&
-            $admin->status === 'active' &&
-            $role === 'Admin',
-            403,
-            'Admin access required.'
-        );
-    }
-
-    private function permittedUser(User $user): void
-    {
-        $role = DB::table('roles')
-            ->where('id', $user->role_id)
-            ->value('name');
-
-        abort_unless(
-            in_array($role, ['Doctor', 'Assistant'], true),
-            403,
-            'This account cannot be changed here.'
-        );
-    }
-
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         Gate::authorize('manage-users');
 
         $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:255'],
+            'search' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
             'status' => [
                 'nullable',
                 Rule::in([
                     'all',
-                    'awaiting_password',
                     'pending_approval',
+                    'awaiting_password',
                     'active',
                     'suspended',
                 ]),
@@ -76,32 +58,36 @@ class UserController extends Controller
 
         if ($search !== '') {
             $query->where(function ($query) use ($search) {
-                $query->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('email', 'like', '%' . $search . '%');
+                $query->where(
+                    'name',
+                    'like',
+                    '%' . $search . '%'
+                )->orWhere(
+                        'email',
+                        'like',
+                        '%' . $search . '%'
+                    );
             });
         }
 
-        if (
-            in_array($status, [
-                'awaiting_password',
-                'pending_approval',
-            ], true)
-        ) {
+        if ($status === 'pending_approval') {
             $query->where('status', 'pending')
-                ->where('is_active', false)
-                ->whereHas('role', function ($query) {
-                    $query->whereIn('name', ['Doctor', 'Assistant']);
-                });
+                ->where('is_active', false);
+        }
 
-            if ($status === 'awaiting_password') {
-                $query->whereNull('password_set_at');
-            } else {
-                $query->whereNotNull('password_set_at');
-            }
-        } elseif ($status === 'active') {
+        if ($status === 'awaiting_password') {
             $query->where('status', 'active')
-                ->where('is_active', true);
-        } elseif ($status === 'suspended') {
+                ->where('is_active', true)
+                ->whereNull('password_set_at');
+        }
+
+        if ($status === 'active') {
+            $query->where('status', 'active')
+                ->where('is_active', true)
+                ->whereNotNull('password_set_at');
+        }
+
+        if ($status === 'suspended') {
             $query->where('status', 'suspended');
         }
 
@@ -110,289 +96,547 @@ class UserController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $roles = Role::whereIn('name', ['Doctor', 'Assistant'])
+        $roles = Role::whereIn(
+            'name',
+            self::ALLOWED_ROLES
+        )
             ->orderBy('name')
             ->get();
-        return view('admin.users.index', compact(
-            'users',
-            'roles',
-            'search',
-            'status'
-        ));
+
+        return response()
+            ->view('admin.users.index', compact(
+                'users',
+                'roles',
+                'search',
+                'status'
+            ))
+            ->header(
+                'Cache-Control',
+                'no-store, private, max-age=0'
+            )
+            ->header('Pragma', 'no-cache');
     }
 
-    public function bulkApprove(Request $request): RedirectResponse
-{
-    Gate::authorize('manage-users');
+    // 2. Create account and generate temporary password
 
-    $data = $request->validate([
-        'user_ids' => [
-            'required',
-            'array',
-            'min:1',
-            'max:100',
-        ],
-        'user_ids.*' => [
-            'required',
-            'integer',
-            'distinct',
-            'min:1',
-        ],
-    ], [
-        'user_ids.required' => 'Select at least one account to approve.',
-        'user_ids.max' => 'You can approve at most 100 accounts at once.',
-    ]);
+    public function store(
+        Request $request
+    ): RedirectResponse {
+        Gate::authorize('manage-users');
 
-    $ids = array_map('intval', $data['user_ids']);
+        $roleIds = Role::whereIn(
+            'name',
+            self::ALLOWED_ROLES
+        )->pluck('id')->all();
 
-    $approvedCount = DB::transaction(function () use (
-        $request,
-        $ids
-    ): int {
-        $accounts = User::query()
-            ->with('role')
-            ->whereIn('id', $ids)
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->get();
-
-        if ($accounts->count() !== count($ids)) {
-            throw ValidationException::withMessages([
-                'user_ids' => 'One or more accounts no longer exist. Refresh the list and try again.',
-            ]);
-        }
-
-        // Validate every selected account before updating any.
-        foreach ($accounts as $account) {
-            $allowedRole = in_array(
-                $account->role?->name,
-                ['Doctor', 'Assistant'],
-                true
-            );
-
-            if (
-                ! $allowedRole ||
-                $account->status !== 'pending' ||
-                (bool) $account->is_active ||
-                ! $account->password_set_at
-            ) {
-                throw ValidationException::withMessages([
-                    'user_ids' => 'One or more selected accounts are no longer eligible. Refresh the list. No accounts were approved.',
-                ]);
-            }
-        }
-
-        $approvedAt = now();
-
-        foreach ($accounts as $account) {
-            // Keep the role already assigned to this account.
-            $account->status = 'active';
-            $account->is_active = true;
-            $account->approved_by = $request->user()->id;
-            $account->approved_at = $approvedAt;
-            $account->save();
-        }
-
-        return $accounts->count();
-    });
-
-    return back()->with(
-        'success',
-        "{$approvedCount} account(s) approved successfully."
-    );
-}
-    
-
-    private function sendInvitation(User $user): bool
-    {
-        $token = Password::createToken($user);
-
-        $url = route('account.setup.show', [
-            'token' => $token,
-            'email' => $user->email,
+        $request->merge([
+            'email' => strtolower(
+                trim((string) $request->input('email'))
+            ),
         ]);
 
-        try {
-            Mail::send(
-                'emails.account-invitation',
-                [
-                    'user' => $user,
-                    'url' => $url,
-                ],
-                function ($message) use ($user) {
-                    $message->to($user->email)
-                        ->subject(
-                            'Set up your Fatty Liver Research account'
-                        );
-                }
-            );
-
-            return true;
-        } catch (\Throwable $exception) {
-            report($exception);
-            return false;
-        }
-    }
-
-    public function store(Request $request)
-    {
-        $this->adminOnly($request);
-
-        $roleIds = DB::table('roles')
-            ->whereIn('name', ['Doctor', 'Assistant'])
-            ->pluck('id')
-            ->all();
-
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+            ],
             'email' => [
                 'required',
                 'email',
                 'max:255',
-                'unique:users,email'
+                'unique:users,email',
             ],
             'role_id' => [
                 'required',
-                Rule::in($roleIds)
+                Rule::in($roleIds),
             ],
         ]);
 
-        $user = new User();
-        $user->name = $data['name'];
-        $user->email = $data['email'];
-        $user->role_id = $data['role_id'];
-        $user->password = Hash::make(Str::random(64));
-        $user->is_active = 0;
-        $user->status = 'pending';
-        $user->save();
+        $temporaryPassword = Str::random(64);
 
-        $sent = $this->sendInvitation($user);
+        $user = DB::transaction(function () use ($data, $temporaryPassword) {
 
-        return redirect()
-            ->route('admin.users.index')
-            ->with(
-                $sent ? 'success' : 'warning',
-                $sent
-                ? 'Account created. Invitation sent.'
-                : 'Account created, but invitation delivery failed.'
+            $user = new User();
+
+            $user->name = $data['name'];
+            $user->email = $data['email'];
+            $user->role_id = $data['role_id'];
+
+            $user->password = Hash::make(
+                $temporaryPassword
             );
-    }
 
+            $user->status = 'pending';
+            $user->is_active = false;
 
-    public function approve(Request $request, User $user)
-    {
-        $this->adminOnly($request);
+            $user->password_set_at = null;
 
-        // Only pending accounts can be approved.
-        abort_unless(
-            $user->status === 'pending',
-            422,
-            'Only pending accounts can be approved.'
-        );
+            // Expiration begins after approval.
 
-        // Never modify another Admin through this workflow.
-        $currentRole = DB::table('roles')
-            ->where('id', $user->role_id)
-            ->value('name');
+            $user->temporary_password_expires_at = null;
 
-        abort_if(
-            $currentRole === 'Admin',
-            403,
-            'Admin accounts cannot be approved here.'
-        );
+            $user->save();
 
-        // Only Doctor and Assistant roles can be assigned.
-        $allowedRoleIds = DB::table('roles')
-            ->whereIn('name', ['Doctor', 'Assistant'])
-            ->pluck('id')
-            ->all();
-
-        $validated = $request->validate([
-            'role_id' => [
-                'required',
-                Rule::in($allowedRoleIds),
-            ],
-        ]);
-
-        $user->role_id = $validated['role_id'];
-        $user->status = 'active';
-        $user->is_active = 1;
-        $user->approved_by = $request->user()->id;
-        $user->approved_at = now();
-
-        $user->save();
+            return $user;
+        });
 
         return redirect()
             ->route('admin.users.index')
             ->with(
                 'success',
-                'User approved with assigned role successfully.'
+                __('admin_messages.account_created')
             );
     }
 
+    // 3. Approve an individual account
 
-    public function suspend(Request $request, User $user)
-    {
-        $this->adminOnly($request);
-        $this->permittedUser($user);
+    public function approve(
+        Request $request,
+        User $user
+    ): RedirectResponse {
 
-        abort_unless(
-            $user->status === 'active',
-            422,
-            'Only active accounts can be suspended.'
+        Gate::authorize('manage-users');
+
+        $credentials = DB::transaction(
+            function () use ($request, $user) {
+
+                $account = User::query()
+                    ->with('role')
+                    ->lockForUpdate()
+                    ->findOrFail($user->id);
+
+                return $this->approveAccount(
+                    $account,
+                    $request->user()->id
+                );
+            }
         );
 
-        $user->status = 'suspended';
-        $user->is_active = 0;
-        $user->save();
+        $sent = $this->sendApprovalEmail(
+            $credentials['user'],
+            $credentials['password']
+        );
+
+        if (!$sent) {
+
+            return back()->with(
+                'warning',
+                'Account approved, but email delivery failed.
+            Generate a replacement temporary password
+            for this account.'
+            );
+        }
 
         return back()->with(
             'success',
-            'Account suspended successfully.'
+            'Account approved and temporary password
+        submitted to the mail service.'
         );
     }
 
-    public function reactivate(Request $request, User $user)
-    {
-        $this->adminOnly($request);
-        $this->permittedUser($user);
+    // 4. Approve multiple accounts
 
-        abort_unless(
-            $user->status === 'suspended',
-            422,
-            'Only suspended accounts can be reactivated.'
+    public function bulkApprove(
+        Request $request
+    ): RedirectResponse {
+
+        Gate::authorize('manage-users');
+
+        $data = $request->validate([
+            'user_ids' => [
+                'required',
+                'array',
+                'min:1',
+                'max:100',
+            ],
+
+            'user_ids.*' => [
+                'required',
+                'integer',
+                'distinct',
+                'exists:users,id',
+            ],
+        ]);
+
+        $credentials = DB::transaction(
+            function () use ($request, $data) {
+
+                $accounts = User::query()
+                    ->with('role')
+                    ->whereIn('id', $data['user_ids'])
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                abort_unless(
+                    $accounts->count() === count($data['user_ids']),
+                    422
+                );
+
+                $results = [];
+
+                foreach ($accounts as $account) {
+
+                    $results[] = $this->approveAccount(
+                        $account,
+                        $request->user()->id
+                    );
+                }
+
+                return $results;
+            }
         );
+
+        $sent = 0;
+        $failed = 0;
+
+        foreach ($credentials as $item) {
+
+            if (
+                $this->sendApprovalEmail(
+                    $item['user'],
+                    $item['password']
+                )
+            ) {
+
+                $sent++;
+
+            } else {
+
+                $failed++;
+            }
+        }
+
+        if ($failed > 0) {
+
+            return back()->with(
+                'warning',
+                "Accounts approved. Emails submitted: {$sent}.
+            Failed: {$failed}. Check failed accounts."
+            );
+        }
+
+        return back()->with(
+            'success',
+            "{$sent} accounts approved and emails submitted."
+        );
+    }
+    // 5. Internal account approval logic
+
+    private function approveAccount(
+        User $user,
+        int $adminId
+    ): array {
+
+        if (
+            $user->status !== 'pending' ||
+            $user->is_active ||
+            !in_array(
+                $user->role?->name,
+                self::ALLOWED_ROLES,
+                true
+            )
+        ) {
+            throw ValidationException::withMessages([
+                'user_ids' =>
+                    __('admin_messages.invalid_pending_accounts'),
+            ]);
+        }
+
+        $temporaryPassword = Str::password(20);
+
+        $user->password = Hash::make($temporaryPassword);
 
         $user->status = 'active';
-        $user->is_active = 1;
-        $user->approved_by = $request->user()->id;
+        $user->is_active = true;
+        $user->approved_by = $adminId;
         $user->approved_at = now();
+
+        $user->password_set_at = null;
+        $user->remember_token = null;
+        $user->email_verified_at = null;
+
+        // Temporary password expires after 24 hours.
+        $user->temporary_password_expires_at =
+            now()->addHours(24);
+
         $user->save();
+
+        Password::deleteToken($user);
+
+        StudyAudit::record(
+            'approve_account',
+            $user
+        );
+
+        return [
+            'user' => $user,
+            'password' => $temporaryPassword,
+        ];
+    }
+
+
+    private function sendApprovalEmail(
+        User $user,
+        string $temporaryPassword,
+        bool $isReplacement = false
+    ): bool {
+
+        try {
+
+            $sent = Mail::mailer('smtp')->send(
+                'emails.account-approved',
+                [
+                    'user' => $user,
+                    'temporaryPassword' => $temporaryPassword,
+                    'loginUrl' => route('login'),
+                ],
+                function ($message) use ($user, $isReplacement) {
+
+                    $message
+                        ->to($user->email)
+                        ->subject(
+                            $isReplacement
+                            ? 'Your Replacement Temporary Password'
+                            : 'Your Account Has Been Approved'
+                        );
+                }
+            );
+
+            return $sent !== null;
+
+        } catch (\Throwable $exception) {
+
+            // Do not log credentials or the email body.
+            logger()->warning(
+                'Account approval email failed.',
+                ['user_id' => $user->id]
+            );
+
+            return false;
+        }
+    }
+
+    // 6. Generate or reset temporary password
+
+    public function resetTemporaryPassword(
+        Request $request,
+        User $user
+    ): RedirectResponse {
+
+        Gate::authorize('manage-users');
+
+        // Admin cannot reset their own password here.
+
+        abort_if(
+            $user->id === $request->user()->id,
+            403,
+            __('admin_messages.cannot_reset_own_password')
+        );
+
+        $temporaryPassword = Str::password(20);
+
+        $account = DB::transaction(function () use ($user, $temporaryPassword) {
+
+            $account = User::query()
+                ->with('role')
+                ->lockForUpdate()
+                ->findOrFail($user->id);
+
+            // Verify the account role.
+
+            abort_unless(
+                in_array(
+                    $account->role?->name,
+                    self::ALLOWED_ROLES,
+                    true
+                ),
+                403
+            );
+
+            // Suspended accounts cannot receive passwords.
+
+            abort_unless(
+                in_array(
+                    $account->status,
+                    ['pending', 'active'],
+                    true
+                ),
+                422,
+                __('admin_messages.suspended_password_restriction')
+            );
+
+            // Protect established Admin accounts.
+
+            abort_if(
+                $account->hasRole('Admin') &&
+                !$account->requiresPasswordSetup(),
+                403,
+                __('admin_messages.admin_recovery_required')
+            );
+
+            // Identify whether this is password recovery.
+
+            $isRecovery =
+                !$account->requiresPasswordSetup();
+
+            // Replace previous password with new temporary password.
+
+            $account->password = Hash::make(
+                $temporaryPassword
+            );
+
+            // Force the user to set a new permanent password.
+
+            $account->password_set_at = null;
+            $account->email_verified_at = null;
+
+            // Invalidate previous remember-me credentials.
+
+            $account->remember_token = null;
+
+            // Set temporary password expiration.
+
+            $account->temporary_password_expires_at =
+                $account->isActive()
+                ? now()->addHours(24)
+                : null;
+
+            $account->save();
+
+            // Invalidate previous password reset tokens.
+
+            Password::deleteToken($account);
+
+            // Record password recovery activity.
+
+            StudyAudit::record(
+                $isRecovery
+                ? 'admin_password_reset'
+                : 'reset_temporary_password',
+                $account
+            );
+
+            return $account;
+        });
+
+        // Pending accounts receive credentials only after approval.
+        if (!$account->isActive()) {
+            return back()->with(
+                'success',
+                'Account remains pending. Credentials will be emailed after approval.'
+            );
+        }
+
+        if (!$this->sendApprovalEmail($account, $temporaryPassword, true)) {
+            return back()->with(
+                'warning',
+                'Password replaced, but email submission failed. Retry temporary password generation.'
+            );
+        }
 
         return back()->with(
             'success',
-            'Account reactivated successfully.'
+            'Replacement temporary password submitted to the mail service.'
         );
     }
 
-    public function resendInvite(Request $request, User $user)
-    {
-        $this->adminOnly($request);
-        $this->permittedUser($user);
+    // 7. Suspend an account
 
-        abort_unless(
-            $user->status === 'pending',
-            422,
-            'Only pending accounts can receive invitations.'
+    public function suspend(
+        Request $request,
+        User $user
+    ): RedirectResponse {
+
+        Gate::authorize('manage-users');
+
+        abort_if(
+            $user->id === $request->user()->id,
+            403,
+            __('admin_messages.cannot_suspend_own_account')
         );
 
-        $sent = $this->sendInvitation($user);
+        DB::transaction(function () use ($user) {
+
+            $account = User::query()
+                ->with('role')
+                ->lockForUpdate()
+                ->findOrFail($user->id);
+
+            // Protect Admin accounts.
+
+            abort_if(
+                $account->hasRole('Admin'),
+                403,
+                __('admin_messages.admin_security_review')
+            );
+
+            abort_unless(
+                $account->isActive(),
+                422
+            );
+
+            $account->status = 'suspended';
+            $account->is_active = false;
+            $account->remember_token = null;
+
+            $account->temporary_password_expires_at = null;
+
+            $account->save();
+
+            StudyAudit::record(
+                'suspend_account',
+                $account
+            );
+        });
 
         return back()->with(
-            $sent ? 'success' : 'warning',
-            $sent
-            ? 'Invitation sent.'
-            : 'Invitation delivery failed.'
+            'success',
+            __('admin_messages.account_suspended')
+        );
+    }
+
+    // 8. Reactivate a suspended account
+
+    public function reactivate(
+        Request $request,
+        User $user
+    ): RedirectResponse {
+
+        Gate::authorize('manage-users');
+
+        DB::transaction(function () use ($user) {
+
+            $account = User::query()
+                ->with('role')
+                ->lockForUpdate()
+                ->findOrFail($user->id);
+
+            abort_if(
+                $account->hasRole('Admin'),
+                403
+            );
+
+            abort_unless(
+                $account->status === 'suspended',
+                422
+            );
+
+            $account->status = 'active';
+            $account->is_active = true;
+
+            $account->save();
+
+            StudyAudit::record(
+                'reactivate_account',
+                $account
+            );
+        });
+
+        return back()->with(
+            'success',
+            __('admin_messages.account_reactivated')
         );
     }
 }

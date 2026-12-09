@@ -5,16 +5,27 @@ namespace App\Http\Controllers;
 use App\Models\Patient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class FollowUpController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | View Follow-up Records
+    |--------------------------------------------------------------------------
+    */
+
     public function index(
         Request $request,
         Patient $patient,
         int $visit
     ): View {
-        $studyVisit = $patient->visits()->findOrFail($visit);
+
+        Gate::authorize('view-patient-records');
+
+        $studyVisit = $patient->visits()
+            ->findOrFail($visit);
 
         $entries = $studyVisit->followUps()
             ->with('recordedBy')
@@ -35,17 +46,31 @@ class FollowUpController extends Controller
         ));
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Create Follow-up Record
+    |--------------------------------------------------------------------------
+    */
+
     public function store(
         Request $request,
         Patient $patient,
         int $visit
     ): RedirectResponse {
-        $studyVisit = $patient->visits()->findOrFail($visit);
+
+        Gate::authorize('view-patient-records');
+        Gate::authorize('manage-follow-ups');
+
+        $studyVisit = $patient->visits()
+            ->findOrFail($visit);
 
         $entry = $studyVisit->followUps()
             ->make($this->validateEntry($request));
 
+        // Record the authenticated user.
+
         $entry->recorded_by = $request->user()->id;
+
         $entry->save();
 
         return redirect()
@@ -53,8 +78,17 @@ class FollowUpController extends Controller
                 $patient,
                 $studyVisit,
             ])
-            ->with('success', 'Follow-up note saved successfully.');
+            ->with(
+                'success',
+                __('clinical_messages.followup_saved')
+            );
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Update Follow-up Record
+    |--------------------------------------------------------------------------
+    */
 
     public function update(
         Request $request,
@@ -62,35 +96,77 @@ class FollowUpController extends Controller
         int $visit,
         int $entry
     ): RedirectResponse {
-        $studyVisit = $patient->visits()->findOrFail($visit);
 
-        $record = $studyVisit->followUps()->findOrFail($entry);
-        $record->update($this->validateEntry($request));
+        Gate::authorize('view-patient-records');
+        Gate::authorize('manage-follow-ups');
+
+        /*
+         * Verify patient, visit and follow-up relationships.
+         */
+
+        $studyVisit = $patient->visits()
+            ->findOrFail($visit);
+
+        $record = $studyVisit->followUps()
+            ->findOrFail($entry);
+
+        $record->update(
+            $this->validateEntry($request)
+        );
 
         return redirect()
             ->route('patients.visits.follow-up.index', [
                 $patient,
                 $studyVisit,
             ])
-            ->with('success', 'Follow-up note updated successfully.');
+            ->with(
+                'success',
+                __('clinical_messages.followup_updated')
+            );
     }
 
-    private function validateEntry(Request $request): array
-    {
+    /*
+    |--------------------------------------------------------------------------
+    | Follow-up Validation
+    |--------------------------------------------------------------------------
+    */
+
+    private function validateEntry(
+        Request $request
+    ): array {
+
         return $request->validate([
+
             'follow_up_date' => [
                 'required',
                 'date_format:Y-m-d',
                 'before_or_equal:today',
             ],
-            'progress_notes' => ['required', 'string', 'max:10000'],
-            'assessment' => ['nullable', 'string', 'max:10000'],
-            'plan' => ['nullable', 'string', 'max:10000'],
+
+            'progress_notes' => [
+                'required',
+                'string',
+                'max:10000',
+            ],
+
+            'assessment' => [
+                'nullable',
+                'string',
+                'max:10000',
+            ],
+
+            'plan' => [
+                'nullable',
+                'string',
+                'max:10000',
+            ],
+
             'next_follow_up_date' => [
                 'nullable',
                 'date_format:Y-m-d',
                 'after_or_equal:follow_up_date',
             ],
+
         ]);
     }
 }

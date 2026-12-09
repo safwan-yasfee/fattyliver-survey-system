@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
 
@@ -9,7 +9,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>
-        @yield('title', 'Patient Workspace') | Fatty Liver Research
+        @yield('title', app()->getLocale() === 'bn'
+            ? 'রোগীর কার্যক্ষেত্র'
+            : 'Patient Workspace')
+        | {{ app()->getLocale() === 'bn'
+            ? 'ফ্যাটি লিভার গবেষণা'
+            : 'Fatty Liver Research' }}
     </title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,8 +37,15 @@
 </head>
 
 <body class="su">
+
+    @php
+        $studyUsersBn = app()->getLocale() === 'bn';
+    @endphp
+
     <a href="#main-content" class="visually-hidden-focusable">
-        Skip to content
+        {{ $studyUsersBn
+            ? 'মূল বিষয়বস্তুতে যান'
+            : 'Skip to content' }}
     </a>
 
     @include('study-ui.partials.sidebar')
@@ -42,9 +54,20 @@
         @include('study-ui.partials.topbar')
 
         <main id="main-content" class="su-main" tabindex="-1">
-            <nav class="su-breadcrumb" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}">Workspace</a>
+
+            <nav class="su-breadcrumb"
+                 aria-label="{{ $studyUsersBn
+                    ? 'নেভিগেশন পথ'
+                    : 'Breadcrumb' }}">
+
+                <a href="{{ route('dashboard') }}">
+                    {{ $studyUsersBn
+                        ? 'কার্যক্ষেত্র'
+                        : 'Workspace' }}
+                </a>
+
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
+
                 <span>@yield('title')</span>
             </nav>
 
@@ -56,17 +79,24 @@
 
             @if ($errors->any())
                 <div class="alert alert-danger" role="alert">
-                    <strong>Please check the following:</strong>
+
+                    <strong>
+                        {{ $studyUsersBn
+                            ? 'অনুগ্রহ করে নিচের বিষয়গুলো পরীক্ষা করুন:'
+                            : 'Please check the following:' }}
+                    </strong>
 
                     <ul class="mb-0 mt-2">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
+
                 </div>
             @endif
 
             @yield('content')
+
         </main>
 
         @include('study-ui.partials.footer')
@@ -79,36 +109,58 @@
          aria-hidden="true">
 
         <div class="modal-dialog modal-dialog-centered">
+
             <div class="modal-content">
+
                 <div class="modal-header">
+
                     <h2 id="suConfirmTitle" class="modal-title fs-5">
-                        Confirm change
+                        {{ $studyUsersBn
+                            ? 'পরিবর্তন নিশ্চিত করুন'
+                            : 'Confirm change' }}
                     </h2>
 
                     <button type="button"
                             class="btn-close"
                             data-bs-dismiss="modal"
-                            aria-label="Close"></button>
+                            aria-label="{{ $studyUsersBn
+                                ? 'বন্ধ করুন'
+                                : 'Close' }}"></button>
+
                 </div>
 
                 <div id="suConfirmText" class="modal-body"></div>
 
                 <div class="modal-footer">
+
                     <button type="button"
                             class="btn btn-light"
                             data-bs-dismiss="modal">
-                        Cancel
+
+                        {{ $studyUsersBn
+                            ? 'বাতিল করুন'
+                            : 'Cancel' }}
+
                     </button>
 
                     <button type="button"
                             id="suConfirmYes"
                             class="btn btn-danger">
+
                         <i class="bi bi-check2"></i>
-                        Confirm
+
+                        {{ $studyUsersBn
+                            ? 'নিশ্চিত করুন'
+                            : 'Confirm' }}
+
                     </button>
+
                 </div>
+
             </div>
+
         </div>
+
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
@@ -116,5 +168,6 @@
     <script src="{{ asset('js/study-ui.js') }}" defer></script>
 
     @stack('scripts')
+
 </body>
 </html>

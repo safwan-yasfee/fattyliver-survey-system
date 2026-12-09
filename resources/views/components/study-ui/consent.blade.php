@@ -3,6 +3,17 @@
 @section('title', 'Informed consent / অবহিত সম্মতি')
 
 @section('content')
+@php
+    $canWrite = auth()->user()?->can(
+        'record-patient-consent'
+    ) ?? false;
+
+    $canExport = auth()->user()?->can(
+        'export-study-records'
+    ) ?? false;
+@endphp
+
+@can('view-patient-records')
     @include('study-ui.partials.patient-header')
 
     <div class="row g-4">
@@ -228,4 +239,5 @@
             </x-study-ui.button>
         @endif
     </x-study-ui.card>
+    @endcan
 @endsection

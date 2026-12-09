@@ -1,7 +1,8 @@
-
 @extends('layouts.patients')
 
-@section('title', 'Adverse Events & Safety Assessment')
+@section('title', app()->getLocale() === 'bn'
+    ? 'প্রতিকূল ঘটনা ও নিরাপত্তা মূল্যায়ন'
+    : 'Adverse Events & Safety Assessment')
 
 @push('styles')
 <style>
@@ -499,18 +500,100 @@
 
     }
 
+html[lang="bn"] .safety-eyebrow {
+    letter-spacing: .3px;
+}
+
+html[lang="bn"] .safety-page .form-label {
+    line-height: 1.8;
+}
 </style>
 @endpush
 
 @section('content')
-
 @php
+    $eventBn = app()->getLocale() === 'bn';
+    $canRecordEvent = auth()->user()?->can(
+    'record-adverse-events'
+) ?? false;
+
+$canEditEvent = $canRecordEvent
+    && $studyVisit->visited_at === null;
+
+$canUseEventForm = $event
+    ? $canEditEvent
+    : $canRecordEvent;
+
+    $eventLabels = [
+        'CLINICAL WORKSPACE / PATIENT SAFETY' => 'ক্লিনিক্যাল কার্যক্ষেত্র / রোগীর নিরাপত্তা',
+        'Adverse Events & Safety Assessment' => 'প্রতিকূল ঘটনা ও নিরাপত্তা মূল্যায়ন',
+        'Record adverse events and review patient safety information.' => 'প্রতিকূল ঘটনা নথিভুক্ত ও রোগীর নিরাপত্তার তথ্য পর্যালোচনা করুন।',
+        'Back to Patient Profile' => 'রোগীর প্রোফাইলে ফিরে যান',
+        'Study Code' => 'গবেষণা কোড',
+        'Patient ID' => 'রোগীর আইডি',
+        'Study Visit' => 'গবেষণা ভিজিট',
+        'Recorded Events' => 'নথিভুক্ত ঘটনা',
+        'Serious Events' => 'গুরুতর ঘটনা',
+        'Non-serious Events' => 'অগুরুতর ঘটনা',
+        'Not Assessed / Unknown' => 'মূল্যায়ন করা হয়নি / অজানা',
+        'Patient safety sections' => 'রোগীর নিরাপত্তা বিভাগসমূহ',
+        'Safety Assessment' => 'নিরাপত্তা মূল্যায়ন',
+        'Record Adverse Event' => 'প্রতিকূল ঘটনা নথিভুক্ত করুন',
+        'Please correct the following errors:' => 'অনুগ্রহ করে নিচের ত্রুটিগুলো সংশোধন করুন:',
+        'Important Safety Recording Instructions' => 'নিরাপত্তার তথ্য নথিভুক্ত করার গুরুত্বপূর্ণ নির্দেশনা',
+        "Record the reported event details and the clinician's assessment. Leave unavailable information blank. Do not classify an unassessed event as non-serious. Serious events require appropriate clinical review and reporting according to the study protocol." =>
+            'রিপোর্টে উল্লেখিত ঘটনার বিস্তারিত ও চিকিৎসকের মূল্যায়ন নথিভুক্ত করুন। অনুপলব্ধ তথ্য খালি রাখুন। মূল্যায়ন না করা ঘটনাকে অগুরুতর হিসেবে শ্রেণিবদ্ধ করবেন না। গুরুতর ঘটনার জন্য গবেষণা প্রোটোকল অনুযায়ী যথাযথ ক্লিনিক্যাল পর্যালোচনা ও রিপোর্টিং প্রয়োজন।',
+        'Edit Adverse Event' => 'প্রতিকূল ঘটনা সম্পাদনা করুন',
+        'Record New Adverse Event' => 'নতুন প্রতিকূল ঘটনা নথিভুক্ত করুন',
+        'Document adverse event findings for the selected study visit.' => 'নির্বাচিত গবেষণা ভিজিটের প্রতিকূল ঘটনার তথ্য নথিভুক্ত করুন।',
+        'Editing Event' => 'ঘটনার তথ্য সম্পাদনা চলছে',
+        'Event Information' => 'ঘটনার তথ্য',
+        'Event Date' => 'ঘটনার তারিখ',
+        'Reported Severity' => 'রিপোর্টে উল্লেখিত তীব্রতা',
+        'Enter reported severity' => 'রিপোর্টে উল্লেখিত তীব্রতা লিখুন',
+        'Assessed as Serious?' => 'গুরুতর হিসেবে মূল্যায়িত হয়েছে?',
+        'Not assessed / Unknown' => 'মূল্যায়ন করা হয়নি / অজানা',
+        'Yes' => 'হ্যাঁ',
+        'No' => 'না',
+        "Record severity and seriousness separately, according to the clinician's assessment." =>
+            'চিকিৎসকের মূল্যায়ন অনুযায়ী ঘটনার তীব্রতা ও গুরুতরতার তথ্য আলাদাভাবে নথিভুক্ত করুন।',
+        'Adverse Event Details' => 'প্রতিকূল ঘটনার বিস্তারিত',
+        'Event Description' => 'ঘটনার বিবরণ',
+        'Action Taken / Treatment' => 'গৃহীত ব্যবস্থা / চিকিৎসা',
+        'Outcome' => 'পরিণতি',
+        'Additional Notes' => 'অতিরিক্ত নোট',
+        'Required fields' => 'আবশ্যিক তথ্য',
+        'Cancel Edit' => 'সম্পাদনা বাতিল করুন',
+        'Clear Form' => 'ফর্ম পরিষ্কার করুন',
+        'Save Changes' => 'পরিবর্তন সংরক্ষণ করুন',
+        'Save Adverse Event' => 'প্রতিকূল ঘটনা সংরক্ষণ করুন',
+        'Recorded Adverse Events' => 'নথিভুক্ত প্রতিকূল ঘটনা',
+        'Review the recorded adverse event history for this study visit.' =>
+            'এই গবেষণা ভিজিটের নথিভুক্ত প্রতিকূল ঘটনার ইতিহাস পর্যালোচনা করুন।',
+        'Events' => 'ঘটনা',
+        'Event on' => 'ঘটনার তারিখ:',
+        'Not recorded' => 'নথিভুক্ত নয়',
+        'Recorded by' => 'নথিভুক্ত করেছেন',
+        'Unavailable' => 'অনুপলব্ধ',
+        'Serious' => 'গুরুতর',
+        'Non-serious' => 'অগুরুতর',
+        'Edit' => 'সম্পাদনা',
+        'Edit Event' => 'ঘটনা সম্পাদনা করুন',
+        'No Adverse Events Recorded' => 'কোনো প্রতিকূল ঘটনা নথিভুক্ত নেই',
+        'No adverse events have been recorded for this study visit. This does not confirm that no events occurred.' =>
+            'এই গবেষণা ভিজিটে কোনো প্রতিকূল ঘটনা নথিভুক্ত করা হয়নি। এর অর্থ এই নয় যে কোনো ঘটনা ঘটেনি।',
+        'Confidential patient safety information — authorized access only.' =>
+            'রোগীর নিরাপত্তার গোপনীয় তথ্য — শুধু অনুমোদিত প্রবেশাধিকার।',
+    ];
+
+    $trEvent = static fn(string $label): string =>
+        $eventBn ? ($eventLabels[$label] ?? $label) : $label;
 
     $timePoints = [
-        'baseline' => 'Baseline',
-        'month_3' => '3 Months',
-        'month_6' => '6 Months',
-        'month_12' => '12 Months',
+        'baseline' => __('ui.baseline'),
+        'month_3' => __('ui.month_3'),
+        'month_6' => __('ui.month_6'),
+        'month_12' => __('ui.month_12'),
     ];
 
     $seriousValue = old(
@@ -521,359 +604,200 @@
     );
 
     $textFields = [
-
         'description' => 'Event Description',
-
         'treatment' => 'Action Taken / Treatment',
-
         'outcome' => 'Outcome',
-
         'notes' => 'Additional Notes',
-
     ];
 
     $eventCollection = collect($events);
 
-    $seriousCount = $eventCollection
-        ->filter(fn ($record) =>
-            $record->is_serious !== null
-            && (bool) $record->is_serious
-        )->count();
+    $seriousCount = $eventCollection->filter(fn($record) =>
+        $record->is_serious !== null && (bool) $record->is_serious
+    )->count();
 
-    $nonSeriousCount = $eventCollection
-        ->filter(fn ($record) =>
-            $record->is_serious !== null
-            && !(bool) $record->is_serious
-        )->count();
+    $nonSeriousCount = $eventCollection->filter(fn($record) =>
+        $record->is_serious !== null && !(bool) $record->is_serious
+    )->count();
 
-    $unknownCount = $eventCollection
-        ->filter(fn ($record) =>
-            $record->is_serious === null
-        )->count();
+    $unknownCount = $eventCollection->filter(fn($record) =>
+        $record->is_serious === null
+    )->count();
 
     $statistics = [
-
         [
             'label' => 'Recorded Events',
             'value' => $eventCollection->count(),
             'icon' => 'clipboard2-pulse',
             'color' => 'blue',
         ],
-
         [
             'label' => 'Serious Events',
             'value' => $seriousCount,
             'icon' => 'exclamation-triangle',
             'color' => 'red',
         ],
-
         [
             'label' => 'Non-serious Events',
             'value' => $nonSeriousCount,
             'icon' => 'clipboard2-check',
             'color' => 'teal',
         ],
-
         [
             'label' => 'Not Assessed / Unknown',
             'value' => $unknownCount,
             'icon' => 'question-circle',
             'color' => 'amber',
         ],
-
     ];
-
 @endphp
 
 <div class="safety-page">
 
-    {{-- Page heading --}}
-
     <header class="safety-header">
-
         <div>
-
             <p class="safety-eyebrow">
-
-                CLINICAL WORKSPACE / PATIENT SAFETY
-
+                {{ $trEvent('CLINICAL WORKSPACE / PATIENT SAFETY') }}
             </p>
-
-            <h1>Adverse Events &amp; Safety Assessment</h1>
-
+            <h1>{{ $trEvent('Adverse Events & Safety Assessment') }}</h1>
             <p class="text-secondary mb-0">
-
-                Record adverse events and review patient
-                safety information.
-
+                {{ $trEvent('Record adverse events and review patient safety information.') }}
             </p>
-
         </div>
-
         <a href="{{ route('patients.show', $patient) }}"
            class="btn btn-outline-secondary">
-
             <i class="bi bi-arrow-left me-1"></i>
-
-            Back to Patient Profile
-
+            {{ $trEvent('Back to Patient Profile') }}
         </a>
-
     </header>
 
-    {{-- Patient identity and visit --}}
-
     <section class="safety-banner">
-
-        <div class="d-flex justify-content-between
-                    align-items-center flex-wrap gap-3">
-
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div class="d-flex align-items-center gap-3">
-
                 <div class="safety-avatar">
-
                     {{ mb_strtoupper(mb_substr($patient->full_name, 0, 1)) }}
-
                 </div>
-
                 <div>
-
                     <h2>{{ $patient->full_name }}</h2>
-
                     <div class="safety-patient-code">
-
-                        Study Code: {{ $patient->study_code }}
-
+                        {{ $trEvent('Study Code') }}: {{ $patient->study_code }}
                     </div>
-
                     <div class="safety-patient-code">
-
-                        Patient ID: #{{ $patient->patient_id }}
-
+                        {{ $trEvent('Patient ID') }}: #{{ $patient->patient_id }}
                     </div>
-
                 </div>
-
             </div>
 
             <div class="safety-visit">
-
                 <small>
-
                     <i class="bi bi-calendar-event me-1"></i>
-
-                    Study Visit
-
+                    {{ $trEvent('Study Visit') }}
                 </small>
-
                 <strong>
-
-                    {{ $timePoints[$studyVisit->time_point]
-                        ?? $studyVisit->time_point }}
-
+                    {{ $timePoints[$studyVisit->time_point] ?? $studyVisit->time_point }}
                 </strong>
-
             </div>
-
         </div>
-
     </section>
 
-    {{-- Adverse event statistics --}}
-
     <div class="row g-3 mb-4">
-
         @foreach ($statistics as $stat)
-
             <div class="col-sm-6 col-xl-3">
-
                 <section class="safety-stat">
-
                     <div class="safety-stat-icon {{ $stat['color'] }}">
-
                         <i class="bi bi-{{ $stat['icon'] }}"></i>
-
                     </div>
-
                     <div>
-
-                        <p class="safety-stat-label">
-
-                            {{ $stat['label'] }}
-
-                        </p>
-
-                        <p class="safety-stat-value">
-
-                            {{ $stat['value'] }}
-
-                        </p>
-
+                        <p class="safety-stat-label">{{ $trEvent($stat['label']) }}</p>
+                        <p class="safety-stat-value">{{ $stat['value'] }}</p>
                     </div>
-
                 </section>
-
             </div>
-
         @endforeach
-
     </div>
-
-    {{-- Internal navigation --}}
 
     <nav class="safety-navigation"
-         aria-label="Patient safety sections">
-
+         aria-label="{{ $trEvent('Patient safety sections') }}">
         <div class="d-flex flex-wrap gap-2">
-
             <a href="#safety-assessment">
-
                 <i class="bi bi-shield-check"></i>
-
-                Safety Assessment
-
+                {{ $trEvent('Safety Assessment') }}
             </a>
+           @if ($canUseEventForm)
 
-            <a href="#record-adverse-event">
+    <a href="#record-adverse-event">
+        <i class="bi bi-plus-circle"></i>
+        {{ $trEvent('Record Adverse Event') }}
+    </a>
 
-                <i class="bi bi-plus-circle"></i>
-
-                Record Adverse Event
-
-            </a>
-
+@endif
             <a href="#recorded-adverse-events">
-
                 <i class="bi bi-list-check"></i>
-
-                Recorded Events
-
+                {{ $trEvent('Recorded Events') }}
             </a>
-
         </div>
-
     </nav>
 
-    {{-- Validation errors --}}
-
     @if ($errors->any())
-
         <div class="alert alert-danger mb-4" role="alert">
-
-            <strong>Please correct the following errors:</strong>
-
+            <strong>{{ $trEvent('Please correct the following errors:') }}</strong>
             <ul class="mb-0 mt-2">
-
                 @foreach ($errors->all() as $error)
-
                     <li>{{ $error }}</li>
-
                 @endforeach
-
             </ul>
-
         </div>
-
     @endif
 
-    {{-- Preserve existing safety assessment form --}}
-
-    <div id="safety-assessment"
-         class="safety-anchor">
-
+    <div id="safety-assessment" class="safety-anchor">
         @include('patients.partials.safety-assessment')
-
     </div>
-
-    {{-- Recording instructions --}}
 
     <div class="safety-notice">
-
         <i class="bi bi-exclamation-triangle"></i>
-
         <div>
-
-            <strong>Important Safety Recording Instructions</strong>
-
+            <strong>{{ $trEvent('Important Safety Recording Instructions') }}</strong>
             <p class="mb-0 mt-1">
-
-                Record the reported event details and the
-                clinician's assessment.
-
-                Leave unavailable information blank.
-
-                Do not classify an unassessed event as non-serious.
-
-                Serious events require appropriate clinical review
-                and reporting according to the study protocol.
-
+                {{ $trEvent("Record the reported event details and the clinician's assessment. Leave unavailable information blank. Do not classify an unassessed event as non-serious. Serious events require appropriate clinical review and reporting according to the study protocol.") }}
             </p>
-
         </div>
-
     </div>
+    @if ($canUseEventForm)
 
-    {{-- Adverse event recording form --}}
-
-    <section class="safety-card safety-anchor"
-             id="record-adverse-event">
-
+    <section class="safety-card safety-anchor" id="record-adverse-event">
         <header class="safety-card-header">
-
             <div class="d-flex align-items-center gap-3">
-
                 <div class="safety-card-icon red">
-
                     <i class="bi bi-shield-exclamation"></i>
-
                 </div>
-
                 <div>
-
                     <h2>
-
-                        {{ $event
+                        {{ $trEvent($event
                             ? 'Edit Adverse Event'
-                            : 'Record New Adverse Event' }}
-
+                            : 'Record New Adverse Event') }}
                     </h2>
-
                     <p class="small text-secondary mb-0">
-
-                        Document adverse event findings
-                        for the selected study visit.
-
+                        {{ $trEvent('Document adverse event findings for the selected study visit.') }}
                     </p>
-
                 </div>
-
             </div>
 
             @if ($event)
-
                 <span class="badge text-bg-light">
-
                     <i class="bi bi-pencil-square me-1"></i>
-
-                    Editing Event
-
+                    {{ $trEvent('Editing Event') }}
                 </span>
-
             @endif
-
         </header>
 
-        <form
-            method="POST"
-            action="{{ $event
-                ? route('patients.visits.adverse-events.update', [
-                    $patient, $studyVisit, $event
-                ])
-                : route('patients.visits.adverse-events.store', [
-                    $patient, $studyVisit
-                ]) }}"
-        >
-
+        <form method="POST"
+              action="{{ $event
+                  ? route('patients.visits.adverse-events.update', [
+                      $patient, $studyVisit, $event
+                  ])
+                  : route('patients.visits.adverse-events.store', [
+                      $patient, $studyVisit
+                  ]) }}">
             @csrf
 
             @if ($event)
@@ -882,545 +806,319 @@
 
             <div class="safety-card-body">
 
-                {{-- Event information --}}
-
                 <h3 class="safety-section-title">
-
                     <i class="bi bi-calendar-event me-2"></i>
-
-                    Event Information
-
+                    {{ $trEvent('Event Information') }}
                 </h3>
 
                 <div class="safety-event-panel">
-
                     <div class="row g-4">
-
-                        {{-- Event date --}}
-
                         <div class="col-md-4">
-
-                            <label for="event_date"
-                                   class="form-label">
-
-                                Event Date
-
+                            <label for="event_date" class="form-label">
+                                {{ $trEvent('Event Date') }}
                                 <span class="text-danger">*</span>
-
                             </label>
-
-                            <input
-                                id="event_date"
+                            <input id="event_date"
                                 name="event_date"
                                 type="date"
                                 max="{{ now()->toDateString() }}"
                                 class="form-control @error('event_date') is-invalid @enderror"
-                                value="{{ old(
-                                    'event_date',
-                                    $event?->event_date?->format('Y-m-d')
-                                ) }}"
-                                required
-                            >
-
+                                value="{{ old('event_date', $event?->event_date?->format('Y-m-d')) }}"
+                                required>
                             @error('event_date')
-
-                                <div class="invalid-feedback">
-
-                                    {{ $message }}
-
-                                </div>
-
+                                <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-
                         </div>
 
-                        {{-- Reported severity --}}
-
                         <div class="col-md-4">
-
-                            <label for="severity"
-                                   class="form-label">
-
-                                Reported Severity
-
+                            <label for="severity" class="form-label">
+                                {{ $trEvent('Reported Severity') }}
                             </label>
-
-                            <input
-                                id="severity"
+                            <input id="severity"
                                 name="severity"
                                 type="text"
                                 maxlength="30"
                                 class="form-control @error('severity') is-invalid @enderror"
                                 value="{{ old('severity', $event?->severity) }}"
-                                placeholder="Enter reported severity"
-                            >
-
+                                placeholder="{{ $trEvent('Enter reported severity') }}">
                             @error('severity')
-
-                                <div class="invalid-feedback">
-
-                                    {{ $message }}
-
-                                </div>
-
+                                <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-
                         </div>
 
-                        {{-- Seriousness assessment --}}
-
                         <div class="col-md-4">
-
-                            <label for="is_serious"
-                                   class="form-label">
-
-                                Assessed as Serious?
-
+                            <label for="is_serious" class="form-label">
+                                {{ $trEvent('Assessed as Serious?') }}
                             </label>
-
-                            <select
-                                id="is_serious"
+                            <select id="is_serious"
                                 name="is_serious"
-                                class="form-select @error('is_serious') is-invalid @enderror"
-                            >
+                                class="form-select @error('is_serious') is-invalid @enderror">
 
-                                <option
-                                    value=""
-                                    @selected(
-                                        $seriousValue === null
-                                        || $seriousValue === ''
-                                    )
-                                >
-
-                                    Not assessed / Unknown
-
+                                <option value=""
+                                    @selected($seriousValue === null || $seriousValue === '')>
+                                    {{ $trEvent('Not assessed / Unknown') }}
                                 </option>
 
-                                <option
-                                    value="1"
-                                    @selected((string) $seriousValue === '1')
-                                >
-
-                                    Yes
-
+                                <option value="1"
+                                    @selected((string) $seriousValue === '1')>
+                                    {{ $trEvent('Yes') }}
                                 </option>
 
-                                <option
-                                    value="0"
-                                    @selected((string) $seriousValue === '0')
-                                >
-
-                                    No
-
+                                <option value="0"
+                                    @selected((string) $seriousValue === '0')>
+                                    {{ $trEvent('No') }}
                                 </option>
 
                             </select>
-
                             @error('is_serious')
-
-                                <div class="invalid-feedback">
-
-                                    {{ $message }}
-
-                                </div>
-
+                                <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-
                         </div>
-
                     </div>
 
                     <div class="form-text mt-3">
-
-                        Record severity and seriousness separately,
-                        according to the clinician's assessment.
-
+                        {{ $trEvent("Record severity and seriousness separately, according to the clinician's assessment.") }}
                     </div>
-
                 </div>
 
-                {{-- Event details --}}
-
                 <h3 class="safety-section-title">
-
                     <i class="bi bi-journal-medical me-2"></i>
-
-                    Adverse Event Details
-
+                    {{ $trEvent('Adverse Event Details') }}
                 </h3>
 
                 <div class="row g-4">
-
                     @foreach ($textFields as $field => $label)
+                        <div class="{{ in_array($field, ['treatment', 'outcome'], true)
+                            ? 'col-md-6' : 'col-12' }}">
 
-                        <div class="{{ in_array($field, ['treatment', 'outcome'], true) ? 'col-md-6' : 'col-12' }}">
-
-                            <label for="{{ $field }}"
-                                   class="form-label">
-
-                                {{ $label }}
-
+                            <label for="{{ $field }}" class="form-label">
+                                {{ $trEvent($label) }}
                                 @if ($field === 'description')
-
                                     <span class="text-danger">*</span>
-
                                 @endif
-
                             </label>
 
-                            <textarea
-                                id="{{ $field }}"
+                            <textarea id="{{ $field }}"
                                 name="{{ $field }}"
                                 rows="{{ $field === 'description' ? 4 : 3 }}"
                                 maxlength="10000"
                                 class="form-control @error($field) is-invalid @enderror"
-                                placeholder="Enter {{ strtolower($label) }}"
+                                placeholder="{{ $eventBn
+                                    ? $trEvent($label) . ' লিখুন'
+                                    : 'Enter ' . strtolower($label) }}"
                                 @required($field === 'description')
                             >{{ old($field, $event?->{$field}) }}</textarea>
 
                             @error($field)
-
-                                <div class="invalid-feedback">
-
-                                    {{ $message }}
-
-                                </div>
-
+                                <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-
                         </div>
-
                     @endforeach
-
                 </div>
-
             </div>
 
-            {{-- Save and cancel buttons --}}
-
             <div class="safety-footer">
-
                 <span class="small text-secondary">
-
                     <span class="text-danger">*</span>
-
-                    Required fields
-
+                    {{ $trEvent('Required fields') }}
                 </span>
 
                 <div class="d-flex flex-wrap gap-2">
-
                     <a href="{{ route('patients.visits.adverse-events.index', [$patient, $studyVisit]) }}"
                        class="btn btn-outline-secondary">
-
                         <i class="bi bi-arrow-counterclockwise me-1"></i>
-
-                        {{ $event
-                            ? 'Cancel Edit'
-                            : 'Clear Form' }}
-
+                        {{ $trEvent($event ? 'Cancel Edit' : 'Clear Form') }}
                     </a>
 
-                    <button
-                        type="submit"
-                        class="btn safety-save"
-                    >
-
+                    <button type="submit" class="btn safety-save">
                         <i class="bi bi-check-circle me-1"></i>
-
-                        {{ $event
-                            ? 'Save Changes'
-                            : 'Save Adverse Event' }}
-
+                        {{ $trEvent($event ? 'Save Changes' : 'Save Adverse Event') }}
                     </button>
-
                 </div>
+            </div>
+        </form>
+    </section>
+    @else
+
+    <div class="alert alert-info mb-4">
+
+        <i class="bi bi-lock me-1"></i>
+
+        @if (!$canRecordEvent)
+
+            {{ $eventBn
+                ? 'আপনি শুধুমাত্র প্রতিকূল ঘটনার তথ্য দেখতে পারবেন।'
+                : 'You have read-only access to adverse event records.' }}
+
+        @else
+
+            {{ $eventBn
+                ? 'সম্পন্ন ভিজিটের পূর্ববর্তী ঘটনার তথ্য পরিবর্তন করা যাবে না।'
+                : 'Existing adverse events in completed visits cannot be edited.' }}
+
+            <div class="mt-3">
+
+                <a href="{{ route(
+                    'patients.visits.adverse-events.index',
+                    [$patient, $studyVisit]
+                ) }}#record-adverse-event"
+                   class="btn btn-outline-primary">
+
+                    <i class="bi bi-plus-circle me-1"></i>
+
+                    {{ $trEvent('Record New Adverse Event') }}
+
+                </a>
 
             </div>
 
-        </form>
+        @endif
 
-    </section>
+    </div>
 
-    {{-- Previously recorded adverse events --}}
+@endif
 
-    <section class="safety-card safety-anchor"
-             id="recorded-adverse-events">
-
+    <section class="safety-card safety-anchor" id="recorded-adverse-events">
         <header class="safety-card-header">
-
             <div class="d-flex align-items-center gap-3">
-
                 <div class="safety-card-icon">
-
                     <i class="bi bi-clipboard2-data"></i>
-
                 </div>
-
                 <div>
-
-                    <h2>Recorded Adverse Events</h2>
-
+                    <h2>{{ $trEvent('Recorded Adverse Events') }}</h2>
                     <p class="small text-secondary mb-0">
-
-                        Review the recorded adverse event history
-                        for this study visit.
-
+                        {{ $trEvent('Review the recorded adverse event history for this study visit.') }}
                     </p>
-
                 </div>
-
             </div>
 
             <span class="badge rounded-pill text-bg-light">
-
-                {{ $eventCollection->count() }} Events
-
+                {{ $eventCollection->count() }} {{ $trEvent('Events') }}
             </span>
-
         </header>
 
         <div class="safety-card-body">
-
             @forelse ($events as $record)
-
                 @php
-
                     $statusClass = $record->is_serious === null
                         ? 'unknown'
-                        : ($record->is_serious
-                            ? 'serious'
-                            : 'nonserious');
+                        : ($record->is_serious ? 'serious' : 'nonserious');
 
                     $statusLabel = $record->is_serious === null
                         ? 'Not assessed / Unknown'
-                        : ($record->is_serious
-                            ? 'Serious'
-                            : 'Non-serious');
+                        : ($record->is_serious ? 'Serious' : 'Non-serious');
 
+                    $seriousLabel = $record->is_serious === null
+                        ? 'Not assessed / Unknown'
+                        : ($record->is_serious ? 'Yes' : 'No');
                 @endphp
 
                 <article class="safety-record {{ $statusClass }}">
-
-                    {{-- Recorded event heading --}}
-
                     <header class="safety-record-header">
-
                         <div>
-
                             <h3>
-
                                 <i class="bi bi-calendar-event me-1"></i>
-
-                                Event on
-
-                                {{ $record->event_date?->format('d M Y')
-                                    ?? 'Not recorded' }}
-
+                                {{ $trEvent('Event on') }}
+                                {{ $record->event_date?->copy()->locale(app()->getLocale())->translatedFormat('d M Y')
+                                    ?? $trEvent('Not recorded') }}
                             </h3>
 
                             <p class="small text-secondary mb-2">
-
                                 <i class="bi bi-person me-1"></i>
-
-                                Recorded by
-
-                                {{ $record->recordedBy?->name
-                                    ?? 'Unavailable' }}
-
+                                {{ $trEvent('Recorded by') }}
+                                {{ $record->recordedBy?->name ?? $trEvent('Unavailable') }}
                             </p>
 
                             <span class="safety-status safety-status-{{ $statusClass }}">
-
-                                {{ $statusLabel }}
-
+                                {{ $trEvent($statusLabel) }}
                             </span>
-
                         </div>
 
-                        <a
-                            href="{{ route('patients.visits.adverse-events.index', [
-                                'patient' => $patient,
-                                'visit' => $studyVisit->getKey(),
-                                'event' => $record->id,
-                            ]) }}#record-adverse-event"
-                            class="btn btn-sm btn-outline-primary"
-                        >
+                       @if ($canEditEvent)
 
-                            <i class="bi bi-pencil-square me-1"></i>
+    <a href="{{ route(
+        'patients.visits.adverse-events.index',
+        [
+            'patient' => $patient,
+            'visit' => $studyVisit->getKey(),
+            'event' => $record->id,
+        ]
+    ) }}#record-adverse-event"
+       class="btn btn-sm btn-outline-primary">
 
-                            Edit Event
+        <i class="bi bi-pencil-square me-1"></i>
 
-                        </a>
+        {{ $trEvent('Edit Event') }}
 
+    </a>
+
+@endif
                     </header>
-
-                    {{-- Event description --}}
 
                     <div class="safety-description">
 
                         <div class="safety-detail-label">
-
-                            Event Description
-
+                            {{ $trEvent('Event Description') }}
                         </div>
 
                         <div class="safety-detail-value">{{ $record->description }}</div>
 
                     </div>
 
-                    {{-- Recorded event details --}}
-
                     <div class="row g-3">
+                        @foreach ([
+                            ['Reported Severity', $record->severity, 'col-md-6'],
+                            ['Assessed as Serious?', $trEvent($seriousLabel), 'col-md-6'],
+                            ['Action Taken / Treatment', $record->treatment, 'col-md-6'],
+                            ['Outcome', $record->outcome, 'col-md-6'],
+                            ['Additional Notes', $record->notes, 'col-12'],
+                        ] as [$label, $value, $column])
 
-                        <div class="col-md-6">
-
-                            <div class="safety-record-detail">
-
-                                <div class="safety-detail-label">
-
-                                    Reported Severity
-
+                            <div class="{{ $column }}">
+                                <div class="safety-record-detail">
+                                    <div class="safety-detail-label">
+                                        {{ $trEvent($label) }}
+                                    </div>
+                                    <div class="safety-detail-value">{{ $value ?? $trEvent('Not recorded') }}</div>
                                 </div>
-
-                                <div class="safety-detail-value">{{ $record->severity ?? 'Not recorded' }}</div>
-
                             </div>
 
-                        </div>
-
-                        <div class="col-md-6">
-
-                            <div class="safety-record-detail">
-
-                                <div class="safety-detail-label">
-
-                                    Assessed as Serious?
-
-                                </div>
-
-                                <div class="safety-detail-value">
-
-                                    @if ($record->is_serious === null)
-
-                                        Not assessed / Unknown
-
-                                    @elseif ($record->is_serious)
-
-                                        Yes
-
-                                    @else
-
-                                        No
-
-                                    @endif
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div class="col-md-6">
-
-                            <div class="safety-record-detail">
-
-                                <div class="safety-detail-label">
-
-                                    Action Taken / Treatment
-
-                                </div>
-
-                                <div class="safety-detail-value">{{ $record->treatment ?? 'Not recorded' }}</div>
-
-                            </div>
-
-                        </div>
-
-                        <div class="col-md-6">
-
-                            <div class="safety-record-detail">
-
-                                <div class="safety-detail-label">
-
-                                    Outcome
-
-                                </div>
-
-                                <div class="safety-detail-value">{{ $record->outcome ?? 'Not recorded' }}</div>
-
-                            </div>
-
-                        </div>
-
-                        <div class="col-12">
-
-                            <div class="safety-record-detail">
-
-                                <div class="safety-detail-label">
-
-                                    Additional Notes
-
-                                </div>
-
-                                <div class="safety-detail-value">{{ $record->notes ?? 'Not recorded' }}</div>
-
-                            </div>
-
-                        </div>
-
+                        @endforeach
                     </div>
-
                 </article>
 
             @empty
-
                 <div class="safety-empty">
-
                     <div class="safety-empty-icon">
-
                         <i class="bi bi-clipboard2-pulse"></i>
-
                     </div>
 
-                    <h3>No Adverse Events Recorded</h3>
+                    <h3>{{ $trEvent('No Adverse Events Recorded') }}</h3>
 
                     <p>
-
-                        No adverse events have been recorded
-                        for this study visit.
-
-                        This does not confirm that no events occurred.
-
+                        {{ $trEvent('No adverse events have been recorded for this study visit. This does not confirm that no events occurred.') }}
                     </p>
 
-                    <a href="#record-adverse-event"
-                       class="btn btn-outline-primary">
+                   @if ($canUseEventForm)
 
-                        <i class="bi bi-plus-circle me-1"></i>
+    <a href="#record-adverse-event"
+       class="btn btn-outline-primary">
 
-                        Record Adverse Event
+        <i class="bi bi-plus-circle me-1"></i>
 
-                    </a>
+        {{ $trEvent('Record Adverse Event') }}
 
+    </a>
+
+@endif
                 </div>
-
             @endforelse
-
         </div>
-
     </section>
 
-    {{-- Confidentiality notice --}}
-
     <div class="small text-secondary text-center py-3">
-
         <i class="bi bi-shield-lock me-1"></i>
-
-        Confidential patient safety information — authorized access only.
-
+        {{ $trEvent('Confidential patient safety information — authorized access only.') }}
     </div>
-
 </div>
-
 @endsection

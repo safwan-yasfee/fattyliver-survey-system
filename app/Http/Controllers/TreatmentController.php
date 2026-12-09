@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Patient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class TreatmentController extends Controller
@@ -14,7 +15,11 @@ class TreatmentController extends Controller
         Patient $patient,
         int $visit
     ): View {
-        $studyVisit = $patient->visits()->findOrFail($visit);
+
+        Gate::authorize('view-patient-records');
+
+        $studyVisit = $patient->visits()
+            ->findOrFail($visit);
 
         $treatments = $studyVisit->treatments()
             ->with('recordedBy')
@@ -34,17 +39,29 @@ class TreatmentController extends Controller
         ));
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Create Treatment
+    |--------------------------------------------------------------------------
+    */
+
     public function store(
         Request $request,
         Patient $patient,
         int $visit
     ): RedirectResponse {
-        $studyVisit = $patient->visits()->findOrFail($visit);
+
+        Gate::authorize('view-patient-records');
+        Gate::authorize('manage-treatment');
+
+        $studyVisit = $patient->visits()
+            ->findOrFail($visit);
 
         $treatment = $studyVisit->treatments()
             ->make($this->validateTreatment($request));
 
         $treatment->recorded_by = $request->user()->id;
+
         $treatment->save();
 
         return redirect()
@@ -52,8 +69,17 @@ class TreatmentController extends Controller
                 $patient,
                 $studyVisit,
             ])
-            ->with('success', 'Treatment added successfully.');
+            ->with(
+                'success',
+                __('clinical_messages.treatment_added')
+            );
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Update Treatment
+    |--------------------------------------------------------------------------
+    */
 
     public function update(
         Request $request,
@@ -61,38 +87,89 @@ class TreatmentController extends Controller
         int $visit,
         int $treatment
     ): RedirectResponse {
-        $studyVisit = $patient->visits()->findOrFail($visit);
 
-        $record = $studyVisit->treatments()->findOrFail($treatment);
+        Gate::authorize('view-patient-records');
+        Gate::authorize('manage-treatment');
 
-        $record->update($this->validateTreatment($request));
+        $studyVisit = $patient->visits()
+            ->findOrFail($visit);
+
+        $record = $studyVisit->treatments()
+            ->findOrFail($treatment);
+
+        $record->update(
+            $this->validateTreatment($request)
+        );
 
         return redirect()
             ->route('patients.visits.treatments.index', [
                 $patient,
                 $studyVisit,
             ])
-            ->with('success', 'Treatment updated successfully.');
+            ->with(
+                'success',
+                __('clinical_messages.treatment_updated')
+            );
     }
 
-    private function validateTreatment(Request $request): array
-    {
+    /*
+    |--------------------------------------------------------------------------
+    | Treatment Validation
+    |--------------------------------------------------------------------------
+    */
+
+    private function validateTreatment(
+        Request $request
+    ): array {
+
         return $request->validate([
-            'medication_name' => ['required', 'string', 'max:255'],
-            'dose' => ['nullable', 'string', 'max:100'],
-            'frequency' => ['nullable', 'string', 'max:100'],
-            'route' => ['nullable', 'string', 'max:50'],
-            'start_date' => ['required', 'date_format:Y-m-d'],
+
+            'medication_name' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+
+            'dose' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'frequency' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'route' => [
+                'nullable',
+                'string',
+                'max:50',
+            ],
+
+            'start_date' => [
+                'required',
+                'date_format:Y-m-d',
+            ],
+
             'end_date' => [
                 'nullable',
                 'date_format:Y-m-d',
                 'after_or_equal:start_date',
             ],
+
             'status' => [
                 'required',
                 'in:active,paused,completed,stopped',
             ],
-            'notes' => ['nullable', 'string', 'max:10000'],
+
+            'notes' => [
+                'nullable',
+                'string',
+                'max:10000',
+            ],
+
         ]);
     }
 }

@@ -58,3 +58,6 @@ Homestead.yaml
 # Operating system files
 .DS_Store
 Thumbs.db
+# Temporary development files
+/Surveyor_Source.txt
+/phase852.ps1

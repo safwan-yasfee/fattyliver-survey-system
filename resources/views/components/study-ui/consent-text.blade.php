@@ -3,6 +3,7 @@
 @section('title', 'Approved consent text')
 
 @section('content')
+@can('manage-users')
     <header class="su-page-header">
         <div>
             <p class="su-eyebrow">ADMINISTRATION</p>
@@ -82,4 +83,5 @@
     @empty
         <p>Create a consent version using Manage versions first.</p>
     @endforelse
+    @endcan
 @endsection

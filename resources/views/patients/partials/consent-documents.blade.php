@@ -1,5 +1,13 @@
+@php
+    $consentDocumentBn = app()->getLocale() === 'bn';
+@endphp
+
 <div class="border-top pt-3 mt-3 mb-3">
-    <h4 class="h6 mb-3">Signed Documents</h4>
+    <h4 class="h6 mb-3">
+        {{ $consentDocumentBn
+            ? 'স্বাক্ষরিত নথিপত্র'
+            : 'Signed Documents' }}
+    </h4>
 
     @forelse ($record->documents as $document)
         <div class="d-flex justify-content-between align-items-start
@@ -12,26 +20,45 @@
                 <p class="small text-secondary mb-0">
                     {{ number_format($document->file_size / 1024, 1) }} KB
                     <br>
-                    Uploaded:
+                    {{ $consentDocumentBn ? 'আপলোডের সময়:' : 'Uploaded:' }}
+
                     {{ $document->created_at?->format('d M Y H:i') }}
+
                     <br>
-                    By:
-                    {{ $document->uploadedBy?->name ?? 'User unavailable' }}
+
+                    {{ $consentDocumentBn ? 'আপলোড করেছেন:' : 'By:' }}
+
+                    {{ $document->uploadedBy?->name
+                        ?? ($consentDocumentBn
+                            ? 'ব্যবহারকারী অনুপলব্ধ'
+                            : 'User unavailable') }}
                 </p>
             </div>
 
-            <a href="{{ route('patients.consents.documents.download', [
-                $patient,
-                $record,
-                $document,
-            ]) }}"
-               class="btn btn-sm btn-outline-primary">
-                Download
-            </a>
+           @can('export-study-records')
+
+    <a href="{{ route('patients.consents.documents.download', [
+        $patient,
+        $record,
+        $document,
+    ]) }}"
+       class="btn btn-sm btn-outline-primary">
+
+        {{ $consentDocumentBn
+            ? 'ডাউনলোড করুন'
+            : 'Download' }}
+
+    </a>
+
+@endcan
         </div>
     @empty
         <p class="text-secondary small">
-            No signed document uploaded.
+
+            {{ $consentDocumentBn
+                ? 'কোনো স্বাক্ষরিত নথি আপলোড করা হয়নি।'
+                : 'No signed document uploaded.' }}
+
         </p>
     @endforelse
 
@@ -45,7 +72,11 @@
 
                 <label for="signed_document_{{ $record->id }}"
                        class="form-label">
-                    Upload Signed Consent
+
+                    {{ $consentDocumentBn
+                        ? 'স্বাক্ষরিত সম্মতিপত্র আপলোড করুন'
+                        : 'Upload Signed Consent' }}
+
                 </label>
 
                 <input id="signed_document_{{ $record->id }}"
@@ -58,13 +89,24 @@
 
                 <div id="document_help_{{ $record->id }}"
                      class="form-text">
-                    PDF, JPEG or PNG. Maximum 10 MB.
-                    Upload the signed document for this consent version.
+
+                    {{ $consentDocumentBn
+                        ? 'PDF, JPEG অথবা PNG। সর্বোচ্চ ১০ MB।'
+                        : 'PDF, JPEG or PNG. Maximum 10 MB.' }}
+
+                    {{ $consentDocumentBn
+                        ? 'এই সম্মতিপত্রের সংস্করণের জন্য স্বাক্ষরিত নথি আপলোড করুন।'
+                        : 'Upload the signed document for this consent version.' }}
+
                 </div>
 
                 <button type="submit"
                         class="btn btn-outline-primary btn-sm mt-2">
-                    Upload Document
+
+                    {{ $consentDocumentBn
+                        ? 'নথি আপলোড করুন'
+                        : 'Upload Document' }}
+
                 </button>
             </form>
         @endif

@@ -7,6 +7,7 @@ use App\Models\Patient;
 use App\Services\VisitCalculations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -17,6 +18,8 @@ class LabResultController extends Controller
         Patient $patient,
         int $visit
     ): View {
+        Gate::authorize('view-patient-records');
+
         $studyVisit = $patient->visits()
             ->with('labResults.labTest')
             ->findOrFail($visit);
@@ -54,6 +57,9 @@ class LabResultController extends Controller
         Patient $patient,
         int $visit
     ): RedirectResponse {
+        Gate::authorize('view-patient-records');
+        Gate::authorize('manage-lab-results');
+
         $studyVisit = $patient->visits()->findOrFail($visit);
 
         $data = $request->validate([
@@ -101,12 +107,12 @@ class LabResultController extends Controller
             ],
         ], [
             'unit.required_with' =>
-                'Enter the reported unit when providing an upper reference limit.',
+                __('clinical_messages.lab_unit_required'),
             'reference_upper_limit.gt' =>
-                'The upper reference limit must be greater than zero.',
+                __('clinical_messages.reference_limit_positive'),
         ], [
-            'reference_upper_limit' => 'upper reference limit',
-            'unit' => 'reported unit',
+            'reference_upper_limit' => __('clinical_messages.upper_reference_limit'),
+            'unit' => __('clinical_messages.reported_unit'),
         ]);
 
         $testId = $data['lab_test_id'];
@@ -123,6 +129,6 @@ class LabResultController extends Controller
                 'visit' => $studyVisit->getKey(),
                 'test' => $testId,
             ])
-            ->with('success', 'Lab result saved successfully.');
+            ->with('success', __('clinical_messages.lab_saved'));
     }
 }

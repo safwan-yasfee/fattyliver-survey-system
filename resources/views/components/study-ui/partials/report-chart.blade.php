@@ -1,5 +1,62 @@
-
+@can('view-patient-records')
 @php
+    $reportChartBn = app()->getLocale() === 'bn';
+
+    $reportChartLabels = [
+
+        'FIB-4 Trend' =>
+            'FIB-4 পরিবর্তনের ধারা',
+
+        'APRI Trend' =>
+            'APRI পরিবর্তনের ধারা',
+
+        'NFS Trend' =>
+            'NFS পরিবর্তনের ধারা',
+
+        'FAST Trend' =>
+            'FAST পরিবর্তনের ধারা',
+
+        'BMI Trend' =>
+            'BMI পরিবর্তনের ধারা',
+
+        'ALT Trend' =>
+            'ALT পরিবর্তনের ধারা',
+
+        'AST Trend' =>
+            'AST পরিবর্তনের ধারা',
+
+        'Fibrosis-4 Index' =>
+            'ফাইব্রোসিস-৪ সূচক',
+
+        'APRI Score' =>
+            'APRI স্কোর',
+
+        'NAFLD Fibrosis Score' =>
+            'NAFLD ফাইব্রোসিস স্কোর',
+
+        'Externally recorded score' =>
+            'বাহ্যিকভাবে গণনা করে নথিভুক্ত স্কোর',
+
+        'Score' => 'স্কোর',
+
+        'Baseline' => 'প্রাথমিক',
+        '3M' => '৩ মাস',
+        '6M' => '৬ মাস',
+        '12M' => '১২ মাস',
+
+        '3 Months' => '৩ মাস',
+        '6 Months' => '৬ মাস',
+        '12 Months' => '১২ মাস',
+
+        'No comparable data available.' =>
+            'তুলনাযোগ্য তথ্য উপলব্ধ নেই।',
+    ];
+
+    $trReportChart = static fn(string $label): string =>
+        $reportChartBn
+            ? ($reportChartLabels[$label] ?? $label)
+            : $label;
+
     $chartValues = array_values($values);
     $validValues = array_values(array_filter(
         $chartValues,
@@ -49,11 +106,11 @@
      style="break-inside: avoid;">
 
     <h3 class="h6 fw-bold mb-1">
-        {{ $chartTitle }}
+        {{ $trReportChart($chartTitle) }}
     </h3>
 
     <small class="text-secondary">
-        {{ $chartUnit ?? 'Score' }}
+        {{ $trReportChart($chartUnit ?? 'Score') }}
     </small>
 
     @if (count($validValues))
@@ -61,7 +118,7 @@
         <svg viewBox="0 0 {{ $width }} {{ $height }}"
              xmlns="http://www.w3.org/2000/svg"
              role="img"
-             aria-label="{{ $chartTitle }}"
+             aria-label="{{ $trReportChart($chartTitle) }}"
              style="width:100%; height:auto;">
 
             {{-- Horizontal Grid Lines --}}
@@ -151,7 +208,7 @@
                       text-anchor="middle"
                       fill="#64748b">
 
-                    {{ $chartLabels[$index] ?? '' }}
+                    {{ $trReportChart($chartLabels[$index] ?? '') }}
 
                 </text>
 
@@ -163,9 +220,10 @@
 
         <div class="text-center text-secondary py-5">
             <i class="bi bi-graph-up fs-3 d-block mb-2"></i>
-            No comparable data available.
+            {{ $trReportChart('No comparable data available.') }}
         </div>
 
     @endif
 
 </div>
+@endcan

@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Initialize application roles.
-        foreach (['Admin', 'Doctor', 'Assistant'] as $role) {
+        foreach (['Admin', 'Doctor', 'Assistant', 'Surveyor',] as $role) {
             Role::firstOrCreate([
                 'name' => $role,
             ]);

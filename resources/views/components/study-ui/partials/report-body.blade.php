@@ -1,4 +1,214 @@
+@can('view-patient-records')
 @php
+    $reportBodyBn = app()->getLocale() === 'bn';
+
+    $reportBodyLabels = [
+
+        // Patient information
+
+        '01. Patient Information' =>
+            '০১. রোগীর তথ্য',
+
+        'Patient ID' => 'রোগীর আইডি',
+        'Full Name' => 'পূর্ণ নাম',
+        'Study Code' => 'গবেষণা কোড',
+        'Age at Report Date' => 'রিপোর্টের তারিখে বয়স',
+        'Date of Birth' => 'জন্মতারিখ',
+        'Sex' => 'লিঙ্গ',
+        'Male' => 'পুরুষ',
+        'Female' => 'নারী',
+        'Other' => 'অন্যান্য',
+        'Phone' => 'ফোন নম্বর',
+        'Occupation' => 'পেশা',
+        'Residence' => 'বাসস্থান',
+        'Urban' => 'শহর',
+        'Rural' => 'গ্রাম',
+        'Education' => 'শিক্ষাগত যোগ্যতা',
+        'Email' => 'ইমেইল',
+        'Address' => 'ঠিকানা',
+
+        'Not recorded' => 'নথিভুক্ত নয়',
+
+        // Study visit summary
+
+        '02. Study Visit Summary' =>
+            '০২. গবেষণা ভিজিটের সারসংক্ষেপ',
+
+        'Study Visit' => 'গবেষণা ভিজিট',
+        'Visit' => 'ভিজিট',
+        'Due Date' => 'নির্ধারিত তারিখ',
+        'Assessment Date' => 'মূল্যায়নের তারিখ',
+        'Status' => 'অবস্থা',
+
+        'Baseline' => 'প্রাথমিক ভিজিট',
+        '3 Months' => '৩ মাস',
+        '6 Months' => '৬ মাস',
+        '12 Months' => '১২ মাস',
+
+        '3 Month' => '৩ মাস',
+        '6 Month' => '৬ মাস',
+        '12 Month' => '১২ মাস',
+
+        'Unscheduled' => 'সময় নির্ধারিত নয়',
+        'Completed' => 'সম্পন্ন',
+        'Missed' => 'অনুপস্থিত',
+        'Overdue' => 'সময়সীমা অতিক্রান্ত',
+        'Scheduled' => 'নির্ধারিত',
+
+        // Anthropometric and vital measurements
+
+        '03. Anthropometric & Vital Measurements' =>
+            '০৩. শারীরিক ও গুরুত্বপূর্ণ স্বাস্থ্য পরিমাপ',
+
+        'Measurement' => 'পরিমাপ',
+
+        'Weight (kg)' => 'ওজন (kg)',
+        'Height (cm)' => 'উচ্চতা (cm)',
+        'Waist (cm)' => 'কোমরের পরিধি (cm)',
+
+        'Systolic BP (mmHg)' =>
+            'সিস্টোলিক রক্তচাপ (mmHg)',
+
+        'Diastolic BP (mmHg)' =>
+            'ডায়াস্টোলিক রক্তচাপ (mmHg)',
+
+        'Heart Rate (bpm)' =>
+            'হৃদস্পন্দন (bpm)',
+
+        // Liver fibrosis scores
+
+        '04. Liver Fibrosis Score Comparison' =>
+            '০৪. লিভার ফাইব্রোসিস স্কোরের তুলনা',
+
+        'Date unavailable' =>
+            'তারিখ অনুপলব্ধ',
+
+        'FIB-4, APRI and NFS are automatically calculated from available clinical data.' =>
+            'উপলব্ধ ক্লিনিক্যাল তথ্য থেকে FIB-4, APRI এবং NFS স্বয়ংক্রিয়ভাবে গণনা করা হয়।',
+
+        'FAST is externally calculated and recorded.' =>
+            'FAST বাহ্যিকভাবে গণনা করে নথিভুক্ত করা হয়।',
+
+        'Clinical interpretation requires clinician review.' =>
+            'ক্লিনিক্যাল ব্যাখ্যার জন্য চিকিৎসকের পর্যালোচনা প্রয়োজন।',
+
+        // Laboratory results
+
+        '05. Laboratory & Biochemical Results' =>
+            '০৫. ল্যাবরেটরি ও বায়োকেমিক্যাল পরীক্ষার ফলাফল',
+
+        'Laboratory Test' =>
+            'ল্যাবরেটরি পরীক্ষা',
+
+        'Result' => 'ফলাফল',
+        'Unit' => 'একক',
+
+        'Upper Reference Limit' =>
+            'রেফারেন্সের ঊর্ধ্বসীমা',
+
+        'Test Date' => 'পরীক্ষার তারিখ',
+
+        'No laboratory results recorded for this visit.' =>
+            'এই ভিজিটের কোনো ল্যাবরেটরি ফলাফল নথিভুক্ত নেই।',
+
+        // Clinical record availability
+
+        '06. Clinical Record Availability' =>
+            '০৬. ক্লিনিক্যাল রেকর্ডের প্রাপ্যতা',
+
+        'Clinical Section' =>
+            'ক্লিনিক্যাল বিভাগ',
+
+        'Record Status' =>
+            'রেকর্ডের অবস্থা',
+
+        'Medical History' =>
+            'চিকিৎসার ইতিহাস',
+
+        'Lifestyle & Diet' =>
+            'জীবনযাপন ও খাদ্যাভ্যাস',
+
+        'Consent Record' =>
+            'সম্মতিপত্রের রেকর্ড',
+
+        'Eligibility Review' =>
+            'যোগ্যতা পর্যালোচনা',
+
+        'Recorded' => 'নথিভুক্ত',
+        'Record exists' => 'রেকর্ড রয়েছে',
+        'Review exists' => 'পর্যালোচনা রয়েছে',
+
+        'Record availability does not indicate approval, eligibility or valid consent status.' =>
+            'রেকর্ডের উপস্থিতি অনুমোদন, যোগ্যতা অথবা বৈধ সম্মতির অবস্থা নিশ্চিত করে না।',
+
+        // Treatment and follow-up
+
+        '07. Treatment & Follow-up Overview' =>
+            '০৭. চিকিৎসা ও ফলো-আপের সারসংক্ষেপ',
+
+        'Treatment Records' =>
+            'চিকিৎসার রেকর্ড',
+
+        'Follow-ups' => 'ফলো-আপ',
+        'Diet Plan' => 'খাদ্য পরিকল্পনা',
+
+        'Adverse Event Records' =>
+            'প্রতিকূল ঘটনার রেকর্ড',
+
+        'Counts indicate saved records, not treatment effectiveness or absence of adverse events.' =>
+            'সংখ্যাগুলো সংরক্ষিত রেকর্ড নির্দেশ করে; চিকিৎসার কার্যকারিতা অথবা প্রতিকূল ঘটনার অনুপস্থিতি নির্দেশ করে না।',
+
+        // Doctor suggestions
+
+        '08. Doctor Suggestions' =>
+            '০৮. চিকিৎসকের পরামর্শ',
+
+        'Author unavailable' =>
+            'পরামর্শ প্রদানকারীর তথ্য অনুপলব্ধ',
+
+        'No doctor suggestions recorded.' =>
+            'চিকিৎসকের কোনো পরামর্শ নথিভুক্ত নেই।',
+
+        // Clinical charts
+
+        '09. Clinical Trend Charts' =>
+            '০৯. ক্লিনিক্যাল পরিবর্তনের চার্ট',
+
+        'Charts represent recorded study visit values.' =>
+            'চার্টে গবেষণা ভিজিটের নথিভুক্ত মান প্রদর্শিত হয়।',
+
+        'Missing measurements are not treated as zero.' =>
+            'অনুপলব্ধ পরিমাপকে শূন্য হিসেবে গণ্য করা হয় না।',
+
+        'Trend lines are not connected across missing visits.' =>
+            'তথ্য অনুপলব্ধ থাকা ভিজিটের মধ্য দিয়ে ট্রেন্ড লাইন সংযুক্ত করা হয় না।',
+
+        'ALT and AST require unambiguous dated results with comparable laboratory units.' =>
+            'ALT এবং AST-এর জন্য সুস্পষ্ট তারিখসহ তুলনাযোগ্য ল্যাবরেটরি এককের ফলাফল প্রয়োজন।',
+
+        // Report notes
+
+        'Report Notes:' =>
+            'রিপোর্টের নোট:',
+
+        'A dash (—) represents unavailable or unrecorded data.' =>
+            'ড্যাশ (—) অনুপলব্ধ অথবা নথিভুক্ত না করা তথ্য নির্দেশ করে।',
+
+        'N/A represents a score not scheduled for that visit.' =>
+            'N/A সংশ্লিষ্ট ভিজিটের জন্য নির্ধারিত নয় এমন স্কোর নির্দেশ করে।',
+
+        'Missing values must not be interpreted as zero.' =>
+            'অনুপলব্ধ মানকে শূন্য হিসেবে ব্যাখ্যা করা যাবে না।',
+
+        'This report reflects available records at the time of generation.' =>
+            'এই রিপোর্ট তৈরির সময় উপলব্ধ রেকর্ডগুলো এতে প্রতিফলিত হয়েছে।',
+    ];
+
+    $trReportBody = static fn(string $label): string =>
+        $reportBodyBn
+            ? ($reportBodyLabels[$label] ?? $label)
+            : $label;
+
     $age = \App\Services\ClinicalCalculator::age(
         $patient->date_of_birth?->format('Y-m-d'),
         $generatedAt->format('Y-m-d')
@@ -8,12 +218,12 @@
         'Patient ID' => $patient->patient_id,
         'Full Name' => $patient->full_name,
         'Study Code' => $patient->study_code,
-        'Age at Report Date' => $age !== null ? $age . ' years' : null,
+        'Age at Report Date' => $age !== null ? $age . ($reportBodyBn ? ' বছর' : ' years') : null,
         'Date of Birth' => $patient->date_of_birth?->format('d M Y'),
-        'Sex' => $patient->sex,
+        'Sex' => $patient->sex !== null ? $trReportBody($patient->sex) : null,
         'Phone' => $patient->phone,
         'Occupation' => $patient->occupation,
-        'Residence' => $patient->residence_type,
+        'Residence' => $patient->residence_type !== null ? $trReportBody($patient->residence_type) : null,
         'Education' => $patient->education_level,
         'Email' => $patient->email,
         'Address' => $patient->address,
@@ -46,14 +256,14 @@
 {{-- 01. Patient Information --}}
 <section class="report-section">
 
-    <h2>01. Patient Information</h2>
+    <h2>{{ $trReportBody('01. Patient Information') }}</h2>
 
     <div class="row g-3">
         @foreach ($patientFields as $label => $value)
             <div class="{{ $label === 'Address' ? 'col-12' : 'col-6' }}">
-                <small class="text-secondary">{{ $label }}</small>
+                <small class="text-secondary">{{ $trReportBody($label) }}</small>
                 <div class="fw-medium" style="overflow-wrap: anywhere;">
-                    {{ $value ?? 'Not recorded' }}
+                    {{ $value ?? $trReportBody('Not recorded') }}
                 </div>
             </div>
         @endforeach
@@ -64,16 +274,16 @@
 {{-- 02. Study Visit Summary --}}
 <section class="report-section">
 
-    <h2>02. Study Visit Summary</h2>
+    <h2>{{ $trReportBody('02. Study Visit Summary') }}</h2>
 
     <div class="table-responsive">
         <table class="table table-bordered report-table">
             <thead>
                 <tr>
-                    <th>Study Visit</th>
-                    <th>Due Date</th>
-                    <th>Assessment Date</th>
-                    <th>Status</th>
+                    <th>{{ $trReportBody('Study Visit') }}</th>
+                    <th>{{ $trReportBody('Due Date') }}</th>
+                    <th>{{ $trReportBody('Assessment Date') }}</th>
+                    <th>{{ $trReportBody('Status') }}</th>
                 </tr>
             </thead>
 
@@ -92,14 +302,14 @@
                     @endphp
 
                     <tr>
-                        <th>{{ $row['label'] }}</th>
+                        <th>{{ $trReportBody($row['label']) }}</th>
                         <td>
                             {{ $visit?->due_date?->format('d M Y') ?? '—' }}
                         </td>
                         <td>
                             {{ $visit?->assessment_date?->format('d M Y') ?? '—' }}
                         </td>
-                        <td>{{ $status }}</td>
+                        <td>{{ $trReportBody($status) }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -111,15 +321,15 @@
 {{-- 03. Anthropometric and Vital Measurements --}}
 <section class="report-section">
 
-    <h2>03. Anthropometric & Vital Measurements</h2>
+    <h2>{{ $trReportBody('03. Anthropometric & Vital Measurements') }}</h2>
 
     <div class="table-responsive">
         <table class="table table-bordered report-table">
             <thead>
                 <tr>
-                    <th>Measurement</th>
+                    <th>{{ $trReportBody('Measurement') }}</th>
                     @foreach ($rows as $row)
-                        <th>{{ $row['label'] }}</th>
+                        <th>{{ $trReportBody($row['label']) }}</th>
                     @endforeach
                 </tr>
             </thead>
@@ -127,7 +337,7 @@
             <tbody>
                 @foreach ($measurements as $field => $label)
                     <tr>
-                        <th>{{ $label }}</th>
+                        <th>{{ $trReportBody($label) }}</th>
 
                         @foreach ($rows as $row)
                             <td>
@@ -157,13 +367,13 @@
 {{-- 04. Liver Fibrosis Scores --}}
 <section class="report-section">
 
-    <h2>04. Liver Fibrosis Score Comparison</h2>
+    <h2>{{ $trReportBody('04. Liver Fibrosis Score Comparison') }}</h2>
 
     <div class="table-responsive">
         <table class="table table-bordered report-table">
             <thead>
                 <tr>
-                    <th>Study Visit</th>
+                    <th>{{ $trReportBody('Study Visit') }}</th>
                     <th>FIB-4</th>
                     <th>APRI</th>
                     <th>NFS</th>
@@ -174,7 +384,7 @@
             <tbody>
                 @foreach ($rows as $row)
                     <tr>
-                        <th>{{ $row['label'] }}</th>
+                        <th>{{ $trReportBody($row['label']) }}</th>
 
                         @foreach ($row['scores'] as $key => $score)
                             <td>
@@ -195,7 +405,7 @@
                                                 </strong>
 
                                                 <div class="small text-secondary">
-                                                    {{ $score['date'] ?? 'Date unavailable' }}
+                                                    {{ $score['date'] ?? $trReportBody('Date unavailable') }}
                                                 </div>
 
                                 @else
@@ -212,9 +422,8 @@
     </div>
 
     <p class="small text-secondary mb-0">
-        FIB-4, APRI and NFS are automatically calculated from available
-        clinical data. FAST is externally calculated and recorded.
-        Clinical interpretation requires clinician review.
+        {{ $trReportBody('FIB-4, APRI and NFS are automatically calculated from available clinical data.') }} {{ $trReportBody('FAST is externally calculated and recorded.') }}
+        {{ $trReportBody('Clinical interpretation requires clinician review.') }}
     </p>
 
 </section>
@@ -222,12 +431,12 @@
 {{-- 05. Laboratory Results --}}
 <section class="report-section">
 
-    <h2>05. Laboratory & Biochemical Results</h2>
+    <h2>{{ $trReportBody('05. Laboratory & Biochemical Results') }}</h2>
 
     @foreach ($rows as $row)
 
         <h3 class="h6 fw-bold mt-3">
-            {{ $row['label'] }}
+            {{ $trReportBody($row['label']) }}
         </h3>
 
         @if ($row['visit'] && $row['visit']->labResults->isNotEmpty())
@@ -236,11 +445,11 @@
                 <table class="table table-bordered report-table">
                     <thead>
                         <tr>
-                            <th>Laboratory Test</th>
-                            <th>Result</th>
-                            <th>Unit</th>
-                            <th>Upper Reference Limit</th>
-                            <th>Test Date</th>
+                            <th>{{ $trReportBody('Laboratory Test') }}</th>
+                            <th>{{ $trReportBody('Result') }}</th>
+                            <th>{{ $trReportBody('Unit') }}</th>
+                            <th>{{ $trReportBody('Upper Reference Limit') }}</th>
+                            <th>{{ $trReportBody('Test Date') }}</th>
                         </tr>
                     </thead>
 
@@ -248,7 +457,7 @@
                         @foreach ($row['visit']->labResults as $lab)
                             <tr>
                                 <td>
-                                    {{ $lab->labTest?->name ?? 'Laboratory Test' }}
+                                    {{ $lab->labTest?->name ?? $trReportBody('Laboratory Test') }}
                                 </td>
                                 <td>
                                     {{ $lab->result_value
@@ -269,7 +478,7 @@
         @else
 
             <p class="small text-secondary">
-                No laboratory results recorded for this visit.
+                {{ $trReportBody('No laboratory results recorded for this visit.') }}
             </p>
 
         @endif
@@ -281,40 +490,40 @@
 {{-- 06. Clinical Record Availability --}}
 <section class="report-section">
 
-    <h2>06. Clinical Record Availability</h2>
+    <h2>{{ $trReportBody('06. Clinical Record Availability') }}</h2>
 
     <div class="table-responsive">
         <table class="table table-bordered report-table">
             <thead>
                 <tr>
-                    <th>Clinical Section</th>
-                    <th>Record Status</th>
+                    <th>{{ $trReportBody('Clinical Section') }}</th>
+                    <th>{{ $trReportBody('Record Status') }}</th>
                 </tr>
             </thead>
 
             <tbody>
                 <tr>
-                    <td>Medical History</td>
+                    <td>{{ $trReportBody('Medical History') }}</td>
                     <td>
-                        {{ $patient->medicalHistory ? 'Recorded' : 'Not recorded' }}
+                        {{ $patient->medicalHistory ? $trReportBody('Recorded') : $trReportBody('Not recorded') }}
                     </td>
                 </tr>
                 <tr>
-                    <td>Lifestyle & Diet</td>
+                    <td>{{ $trReportBody('Lifestyle & Diet') }}</td>
                     <td>
-                        {{ $patient->lifestyleProfile ? 'Recorded' : 'Not recorded' }}
+                        {{ $patient->lifestyleProfile ? $trReportBody('Recorded') : $trReportBody('Not recorded') }}
                     </td>
                 </tr>
                 <tr>
-                    <td>Consent Record</td>
+                    <td>{{ $trReportBody('Consent Record') }}</td>
                     <td>
-                        {{ $patient->latestConsent ? 'Record exists' : 'Not recorded' }}
+                        {{ $patient->latestConsent ? $trReportBody('Record exists') : $trReportBody('Not recorded') }}
                     </td>
                 </tr>
                 <tr>
-                    <td>Eligibility Review</td>
+                    <td>{{ $trReportBody('Eligibility Review') }}</td>
                     <td>
-                        {{ $patient->latestEligibilityReview ? 'Review exists' : 'Not recorded' }}
+                        {{ $patient->latestEligibilityReview ? $trReportBody('Review exists') : $trReportBody('Not recorded') }}
                     </td>
                 </tr>
             </tbody>
@@ -322,8 +531,7 @@
     </div>
 
     <p class="small text-secondary">
-        Record availability does not indicate approval, eligibility
-        or valid consent status.
+        {{ $trReportBody('Record availability does not indicate approval, eligibility or valid consent status.') }}
     </p>
 
 </section>
@@ -331,17 +539,17 @@
 {{-- 07. Treatment and Follow-up Overview --}}
 <section class="report-section">
 
-    <h2>07. Treatment & Follow-up Overview</h2>
+    <h2>{{ $trReportBody('07. Treatment & Follow-up Overview') }}</h2>
 
     <div class="table-responsive">
         <table class="table table-bordered report-table">
             <thead>
                 <tr>
-                    <th>Visit</th>
-                    <th>Treatment Records</th>
-                    <th>Follow-ups</th>
-                    <th>Diet Plan</th>
-                    <th>Adverse Event Records</th>
+                    <th>{{ $trReportBody('Visit') }}</th>
+                    <th>{{ $trReportBody('Treatment Records') }}</th>
+                    <th>{{ $trReportBody('Follow-ups') }}</th>
+                    <th>{{ $trReportBody('Diet Plan') }}</th>
+                    <th>{{ $trReportBody('Adverse Event Records') }}</th>
                 </tr>
             </thead>
 
@@ -352,13 +560,13 @@
                             @endphp
 
                             <tr>
-                                <th>{{ $row['label'] }}</th>
+                                <th>{{ $trReportBody($row['label']) }}</th>
                                 <td>{{ $visit?->treatments?->count() ?? '—' }}</td>
                                 <td>{{ $visit?->followUps?->count() ?? '—' }}</td>
                                 <td>
                                     {{ !$visit
                     ? '—'
-                    : ($visit->dietPlan ? 'Recorded' : 'Not recorded') }}
+                    : ($visit->dietPlan ? $trReportBody('Recorded') : $trReportBody('Not recorded')) }}
                                 </td>
                                 <td>{{ $visit?->adverseEvents?->count() ?? '—' }}</td>
                             </tr>
@@ -368,8 +576,7 @@
     </div>
 
     <p class="small text-secondary">
-        Counts indicate saved records, not treatment effectiveness
-        or absence of adverse events.
+        {{ $trReportBody('Counts indicate saved records, not treatment effectiveness or absence of adverse events.') }}
     </p>
 
 </section>
@@ -377,7 +584,7 @@
 {{-- 08. Doctor Suggestions --}}
 <section class="report-section">
 
-    <h2>08. Doctor Suggestions</h2>
+    <h2>{{ $trReportBody('08. Doctor Suggestions') }}</h2>
 
     @forelse ($suggestions as $record)
 
@@ -385,18 +592,18 @@
 
             <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
                 <strong>
-                    {{ $record->author_name ?? 'Author unavailable' }}
+                    {{ $record->author_name ?? $trReportBody('Author unavailable') }}
                 </strong>
 
                 <span class="small text-secondary">
-                    {{ $timePoints[$record->time_point] ?? $record->time_point }}
+                    {{ $trReportBody($timePoints[$record->time_point] ?? $record->time_point) }}
                 </span>
             </div>
 
             <div class="small text-secondary mb-3">
                 {{ $record->created_at
             ? \Illuminate\Support\Carbon::parse($record->created_at)->format('d M Y, h:i A')
-            : 'Date unavailable' }}
+            : $trReportBody('Date unavailable') }}
 
                 · ADV-{{ $record->id }}
             </div>
@@ -408,7 +615,7 @@
     @empty
 
         <p class="small text-secondary">
-            No doctor suggestions recorded.
+            {{ $trReportBody('No doctor suggestions recorded.') }}
         </p>
 
     @endforelse
@@ -513,7 +720,7 @@
 
 <section class="report-section">
 
-    <h2>09. Clinical Trend Charts</h2>
+    <h2>{{ $trReportBody('09. Clinical Trend Charts') }}</h2>
 
     <div class="row g-3">
 
@@ -537,11 +744,10 @@
     </div>
 
     <p class="small text-secondary mt-3">
-        Charts represent recorded study visit values.
-        Missing measurements are not treated as zero.
-        Trend lines are not connected across missing visits.
-        ALT and AST require unambiguous dated results
-        with comparable laboratory units.
+        {{ $trReportBody('Charts represent recorded study visit values.') }}
+        {{ $trReportBody('Missing measurements are not treated as zero.') }}
+        {{ $trReportBody('Trend lines are not connected across missing visits.') }}
+        {{ $trReportBody('ALT and AST require unambiguous dated results with comparable laboratory units.') }}
     </p>
 
 </section>
@@ -549,9 +755,10 @@
 
 {{-- Report Notes --}}
 <div class="border-top pt-3 small text-secondary">
-    <strong>Report Notes:</strong>
-    A dash (—) represents unavailable or unrecorded data.
-    N/A represents a score not scheduled for that visit.
-    Missing values must not be interpreted as zero.
-    This report reflects available records at the time of generation.
+    <strong>{{ $trReportBody('Report Notes:') }}</strong>
+    {{ $trReportBody('A dash (—) represents unavailable or unrecorded data.') }}
+    {{ $trReportBody('N/A represents a score not scheduled for that visit.') }}
+    {{ $trReportBody('Missing values must not be interpreted as zero.') }}
+    {{ $trReportBody('This report reflects available records at the time of generation.') }}
 </div>
+@endcan

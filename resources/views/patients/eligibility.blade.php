@@ -1,7 +1,7 @@
 
 @extends('layouts.patients')
 
-@section('title', 'Eligibility Review')
+@section('title', app()->getLocale() === 'bn' ? 'যোগ্যতা পর্যালোচনা' : 'Eligibility Review')
 
 @push('styles')
 <style>
@@ -552,10 +552,175 @@
 
 @php
 
+    $eligibilityBn = app()->getLocale() === 'bn';
+
+    $eligibilityLabels = [
+        'Eligibility Review' =>
+            'গবেষণায় অংশগ্রহণের যোগ্যতা পর্যালোচনা',
+
+        'Eligible' => 'যোগ্য',
+        'Pending Review' => 'পর্যালোচনাধীন',
+        'Not Eligible' => 'অযোগ্য',
+        'Unknown Status' => 'অজানা অবস্থা',
+        'Not Reviewed' => 'পর্যালোচনা করা হয়নি',
+
+        'CLINICAL WORKSPACE / STUDY ELIGIBILITY' =>
+            'ক্লিনিক্যাল কার্যক্ষেত্র / গবেষণায় অংশগ্রহণের যোগ্যতা',
+
+        'Patient Eligibility Review' =>
+            'রোগীর যোগ্যতা পর্যালোচনা',
+
+        'Review and document patient eligibility for participation in the research study.' =>
+            'গবেষণায় অংশগ্রহণের জন্য রোগীর যোগ্যতা পর্যালোচনা ও নথিভুক্ত করুন।',
+
+        'Back to Patient Profile' =>
+            'রোগীর প্রোফাইলে ফিরে যান',
+
+        'Study Code' => 'গবেষণা কোড',
+
+        'Patient ID' => 'রোগীর আইডি',
+
+        'Research Eligibility Assessment' =>
+            'গবেষণায় অংশগ্রহণের যোগ্যতা মূল্যায়ন',
+
+        'Current Eligibility Status' =>
+            'বর্তমান যোগ্যতার অবস্থা',
+
+        'Latest recorded eligibility review.' =>
+            'সর্বশেষ নথিভুক্ত যোগ্যতা পর্যালোচনা।',
+
+        'Current Research Eligibility' =>
+            'গবেষণায় অংশগ্রহণের বর্তমান যোগ্যতা',
+
+        'Based on the latest saved review.' =>
+            'সর্বশেষ সংরক্ষিত পর্যালোচনার ভিত্তিতে।',
+
+        'No eligibility review has been recorded.' =>
+            'কোনো যোগ্যতা পর্যালোচনা নথিভুক্ত করা হয়নি।',
+
+        'Reviewed By' => 'পর্যালোচনা করেছেন',
+
+        'Reviewer unavailable' =>
+            'পর্যালোচনাকারী অনুপলব্ধ',
+
+        'Not recorded' => 'নথিভুক্ত নয়',
+
+        'Review Date & Time' =>
+            'পর্যালোচনার তারিখ ও সময়',
+
+        'Latest Review Notes' =>
+            'সর্বশেষ পর্যালোচনার নোট',
+
+        'No review notes recorded.' =>
+            'কোনো পর্যালোচনার নোট নথিভুক্ত নেই।',
+
+        'Eligibility Review Instructions' =>
+            'যোগ্যতা পর্যালোচনার নির্দেশনা',
+
+        'Record eligibility decisions using the approved study criteria.' =>
+            'অনুমোদিত গবেষণার মানদণ্ড অনুযায়ী যোগ্যতার সিদ্ধান্ত নথিভুক্ত করুন।',
+
+        'Each saved review creates a new entry in the review history.' =>
+            'প্রতিটি সংরক্ষিত পর্যালোচনা পর্যালোচনার ইতিহাসে একটি নতুন রেকর্ড তৈরি করে।',
+
+        'Eligibility decisions are recorded by authorized reviewers and are not automatically determined by this page.' =>
+            'অনুমোদিত পর্যালোচনাকারীরা যোগ্যতার সিদ্ধান্ত নথিভুক্ত করেন। এই পৃষ্ঠা স্বয়ংক্রিয়ভাবে যোগ্যতা নির্ধারণ করে না।',
+
+        'Please correct the following errors:' =>
+            'অনুগ্রহ করে নিচের ত্রুটিগুলো সংশোধন করুন:',
+
+        'Record New Eligibility Review' =>
+            'নতুন যোগ্যতা পর্যালোচনা নথিভুক্ত করুন',
+
+        'Document an authorized study eligibility decision.' =>
+            'অনুমোদিত গবেষণা যোগ্যতার সিদ্ধান্ত নথিভুক্ত করুন।',
+
+        'Eligibility Decision' =>
+            'যোগ্যতার সিদ্ধান্ত',
+
+        'Selected Decision — Not Yet Saved' =>
+            'নির্বাচিত সিদ্ধান্ত — এখনো সংরক্ষিত হয়নি',
+
+        'Review Notes' =>
+            'পর্যালোচনার নোট',
+
+        'Document the review findings and reason for the eligibility decision' =>
+            'পর্যালোচনার ফলাফল ও যোগ্যতার সিদ্ধান্তের কারণ নথিভুক্ত করুন',
+
+        'An explanation is required for Not Eligible.' =>
+            'অযোগ্য নির্বাচন করলে ব্যাখ্যা প্রদান করা আবশ্যক।',
+
+        'Previous reviews will remain in the history.' =>
+            'পূর্ববর্তী পর্যালোচনাগুলো ইতিহাসে সংরক্ষিত থাকবে।',
+
+        'Cancel' => 'বাতিল করুন',
+
+        'Save Eligibility Review' =>
+            'যোগ্যতা পর্যালোচনা সংরক্ষণ করুন',
+
+        'Decision Guide' =>
+            'সিদ্ধান্ত গ্রহণের নির্দেশিকা',
+
+        'Record when the authorized reviewer determines that the approved study criteria are met.' =>
+            'অনুমোদিত পর্যালোচনাকারী গবেষণার নির্ধারিত মানদণ্ড পূরণ হয়েছে বলে সিদ্ধান্ত দিলে নথিভুক্ত করুন।',
+
+        'Record when the eligibility assessment remains incomplete.' =>
+            'যোগ্যতা মূল্যায়ন অসম্পূর্ণ থাকলে নথিভুক্ত করুন।',
+
+        'Record the review decision and provide an explanation.' =>
+            'পর্যালোচনার সিদ্ধান্ত নথিভুক্ত করুন এবং ব্যাখ্যা প্রদান করুন।',
+
+        'Important' => 'গুরুত্বপূর্ণ',
+
+        'Eligibility must be assessed against the approved research protocol.' =>
+            'অনুমোদিত গবেষণা প্রোটোকল অনুযায়ী যোগ্যতা মূল্যায়ন করতে হবে।',
+
+        'An eligibility decision is not a substitute for documented patient consent.' =>
+            'যোগ্যতার সিদ্ধান্ত রোগীর নথিভুক্ত সম্মতিপত্রের বিকল্প নয়।',
+
+        'You can view existing eligibility records, but your account is not authorized to submit eligibility reviews.' =>
+            'আপনি বিদ্যমান যোগ্যতার রেকর্ড দেখতে পারবেন, তবে আপনার অ্যাকাউন্ট যোগ্যতা পর্যালোচনা জমা দেওয়ার জন্য অনুমোদিত নয়।',
+
+        'Eligibility Review History' =>
+            'যোগ্যতা পর্যালোচনার ইতিহাস',
+
+        'Review previously recorded eligibility decisions.' =>
+            'পূর্বে নথিভুক্ত যোগ্যতার সিদ্ধান্তগুলো পর্যালোচনা করুন।',
+
+        'Reviews on This Page' =>
+            'এই পৃষ্ঠায় পর্যালোচনা',
+
+        'Date not recorded' =>
+            'তারিখ নথিভুক্ত নয়',
+
+        'Reviewer' =>
+            'পর্যালোচনাকারী',
+
+        'No notes recorded.' =>
+            'কোনো নোট নথিভুক্ত নেই।',
+
+        'No Eligibility Reviews Recorded' =>
+            'কোনো যোগ্যতা পর্যালোচনা নথিভুক্ত নেই',
+
+        'No eligibility decisions have been recorded for this patient.' =>
+            'এই রোগীর কোনো যোগ্যতার সিদ্ধান্ত নথিভুক্ত করা হয়নি।',
+
+        'Record First Review' =>
+            'প্রথম পর্যালোচনা নথিভুক্ত করুন',
+
+        'Confidential research information — authorized access only.' =>
+            'গোপনীয় গবেষণার তথ্য — শুধু অনুমোদিত প্রবেশাধিকার।',
+    ];
+
+    $trEligibility = static fn(string $label): string =>
+        $eligibilityBn
+            ? ($eligibilityLabels[$label] ?? $label)
+            : $label;
+
     $statusLabels = [
-        'eligible' => 'Eligible',
-        'pending' => 'Pending Review',
-        'not_eligible' => 'Not Eligible',
+        'eligible' => $trEligibility('Eligible'),
+        'pending' => $trEligibility('Pending Review'),
+        'not_eligible' => $trEligibility('Not Eligible'),
     ];
 
     $statusColors = [
@@ -573,8 +738,8 @@
     $currentStatus = $latestReview?->status;
 
     $currentLabel = $latestReview
-        ? ($statusLabels[$currentStatus] ?? 'Unknown Status')
-        : 'Not Reviewed';
+        ? ($statusLabels[$currentStatus] ?? $trEligibility('Unknown Status'))
+        : $trEligibility('Not Reviewed');
 
     $currentColor = $statusColors[$currentStatus]
         ?? 'secondary';
@@ -583,6 +748,7 @@
         ?? 'question-circle';
 
 @endphp
+@can('view-patient-records')
 
 <div class="eligibility-page">
 
@@ -593,15 +759,14 @@
         <div>
 
             <p class="eligibility-eyebrow">
-                CLINICAL WORKSPACE / STUDY ELIGIBILITY
+                {{ $trEligibility('CLINICAL WORKSPACE / STUDY ELIGIBILITY') }}
             </p>
 
-            <h1>Patient Eligibility Review</h1>
+            <h1>{{ $trEligibility('Patient Eligibility Review') }}</h1>
 
             <p class="text-secondary mb-0">
 
-                Review and document patient eligibility
-                for participation in the research study.
+                {{ $trEligibility('Review and document patient eligibility for participation in the research study.') }}
 
             </p>
 
@@ -612,7 +777,7 @@
 
             <i class="bi bi-arrow-left me-1"></i>
 
-            Back to Patient Profile
+            {{ $trEligibility('Back to Patient Profile') }}
 
         </a>
 
@@ -639,13 +804,13 @@
 
                     <div class="eligibility-patient-code">
 
-                        Study Code: {{ $patient->study_code }}
+                        {{ $trEligibility('Study Code') }}: {{ $patient->study_code }}
 
                     </div>
 
                     <div class="eligibility-patient-code">
 
-                        Patient ID: #{{ $patient->patient_id }}
+                        {{ $trEligibility('Patient ID') }}: #{{ $patient->patient_id }}
 
                     </div>
 
@@ -657,7 +822,7 @@
 
                 <i class="bi bi-clipboard2-check me-1"></i>
 
-                Research Eligibility Assessment
+                {{ $trEligibility('Research Eligibility Assessment') }}
 
             </div>
 
@@ -681,11 +846,11 @@
 
                 <div>
 
-                    <h2>Current Eligibility Status</h2>
+                    <h2>{{ $trEligibility('Current Eligibility Status') }}</h2>
 
                     <p class="small text-secondary mb-0">
 
-                        Latest recorded eligibility review.
+                        {{ $trEligibility('Latest recorded eligibility review.') }}
 
                     </p>
 
@@ -713,7 +878,7 @@
 
                         <p class="eligibility-current-label">
 
-                            Current Research Eligibility
+                            {{ $trEligibility('Current Research Eligibility') }}
 
                         </p>
 
@@ -734,8 +899,8 @@
                         <p class="small text-secondary mt-3 mb-0">
 
                             {{ $latestReview
-                                ? 'Based on the latest saved review.'
-                                : 'No eligibility review has been recorded.' }}
+                                ? $trEligibility('Based on the latest saved review.')
+                                : $trEligibility('No eligibility review has been recorded.') }}
 
                         </p>
 
@@ -753,7 +918,7 @@
 
                             <i class="bi bi-person me-1"></i>
 
-                            Reviewed By
+                            {{ $trEligibility('Reviewed By') }}
 
                         </div>
 
@@ -761,8 +926,8 @@
 
                             {{ $latestReview
                                 ? ($latestReview->reviewer?->name
-                                    ?? 'Reviewer unavailable')
-                                : 'Not recorded' }}
+                                    ?? $trEligibility('Reviewer unavailable'))
+                                : $trEligibility('Not recorded') }}
 
                         </div>
 
@@ -774,14 +939,14 @@
 
                             <i class="bi bi-calendar-event me-1"></i>
 
-                            Review Date &amp; Time
+                            {{ $trEligibility('Review Date & Time') }}
 
                         </div>
 
                         <div class="eligibility-detail-value">
 
                             {{ $latestReview?->reviewed_at?->format('d M Y, h:i A')
-                                ?? 'Not recorded' }}
+                                ?? $trEligibility('Not recorded') }}
 
                         </div>
 
@@ -793,11 +958,11 @@
 
                             <i class="bi bi-journal-text me-1"></i>
 
-                            Latest Review Notes
+                            {{ $trEligibility('Latest Review Notes') }}
 
                         </div>
 
-                        <div class="eligibility-notes">{{ $latestReview?->notes ?: 'No review notes recorded.' }}</div>
+                        <div class="eligibility-notes">{{ $latestReview?->notes ?: $trEligibility('No review notes recorded.') }}</div>
 
                     </div>
 
@@ -817,19 +982,15 @@
 
         <div>
 
-            <strong>Eligibility Review Instructions</strong>
+            <strong>{{ $trEligibility('Eligibility Review Instructions') }}</strong>
 
             <p class="mb-0 mt-1">
 
-                Record eligibility decisions using the approved
-                study criteria.
+                {{ $trEligibility('Record eligibility decisions using the approved study criteria.') }}
 
-                Each saved review creates a new entry in
-                the review history.
+                {{ $trEligibility('Each saved review creates a new entry in the review history.') }}
 
-                Eligibility decisions are recorded by authorized
-                reviewers and are not automatically determined
-                by this page.
+                {{ $trEligibility('Eligibility decisions are recorded by authorized reviewers and are not automatically determined by this page.') }}
 
             </p>
 
@@ -843,7 +1004,7 @@
 
         <div class="alert alert-danger mb-4" role="alert">
 
-            <strong>Please correct the following errors:</strong>
+            <strong>{{ $trEligibility('Please correct the following errors:') }}</strong>
 
             <ul class="mb-0 mt-2">
 
@@ -884,11 +1045,11 @@
 
                             <div>
 
-                                <h2>Record New Eligibility Review</h2>
+                                <h2>{{ $trEligibility('Record New Eligibility Review') }}</h2>
 
                                 <p class="small text-secondary mb-0">
 
-                                    Document an authorized study eligibility decision.
+                                    {{ $trEligibility('Document an authorized study eligibility decision.') }}
 
                                 </p>
 
@@ -915,7 +1076,7 @@
                                 <label for="status"
                                        class="form-label">
 
-                                    Eligibility Decision
+                                    {{ $trEligibility('Eligibility Decision') }}
 
                                     <span class="text-danger">*</span>
 
@@ -959,7 +1120,7 @@
 
                                     <div class="small text-secondary mb-2">
 
-                                        Selected Decision — Not Yet Saved
+                                        {{ $trEligibility('Selected Decision — Not Yet Saved') }}
 
                                     </div>
 
@@ -970,7 +1131,7 @@
                                         aria-live="polite"
                                     >
 
-                                        Pending Review
+                                        {{ $trEligibility('Pending Review') }}
 
                                     </span>
 
@@ -985,7 +1146,7 @@
                                 <label for="notes"
                                        class="form-label">
 
-                                    Review Notes
+                                    {{ $trEligibility('Review Notes') }}
 
                                     <span
                                         id="eligibility-notes-required"
@@ -1002,7 +1163,7 @@
                                     rows="5"
                                     maxlength="10000"
                                     aria-describedby="notes-help"
-                                    placeholder="Document the review findings and reason for the eligibility decision"
+                                    placeholder="{{ $trEligibility('Document the review findings and reason for the eligibility decision') }}"
                                 >{{ old('notes') }}</textarea>
 
                                 @error('notes')
@@ -1020,8 +1181,7 @@
                                     class="form-text"
                                 >
 
-                                    An explanation is required
-                                    for Not Eligible.
+                                    {{ $trEligibility('An explanation is required for Not Eligible.') }}
 
                                 </div>
 
@@ -1046,7 +1206,7 @@
 
                                 <i class="bi bi-clock-history me-1"></i>
 
-                                Previous reviews will remain in the history.
+                                {{ $trEligibility('Previous reviews will remain in the history.') }}
 
                             </span>
 
@@ -1057,7 +1217,7 @@
 
                                     <i class="bi bi-x-circle me-1"></i>
 
-                                    Cancel
+                                    {{ $trEligibility('Cancel') }}
 
                                 </a>
 
@@ -1068,7 +1228,7 @@
 
                                     <i class="bi bi-check-circle me-1"></i>
 
-                                    Save Eligibility Review
+                                    {{ $trEligibility('Save Eligibility Review') }}
 
                                 </button>
 
@@ -1088,7 +1248,7 @@
 
                 <aside class="eligibility-guide">
 
-                    <h2>Decision Guide</h2>
+                    <h2>{{ $trEligibility('Decision Guide') }}</h2>
 
                     <div class="eligibility-guide-item">
 
@@ -1096,13 +1256,11 @@
 
                         <div>
 
-                            <strong>Eligible</strong>
+                            <strong>{{ $trEligibility('Eligible') }}</strong>
 
                             <div>
 
-                                Record when the authorized reviewer
-                                determines that the approved study
-                                criteria are met.
+                                {{ $trEligibility('Record when the authorized reviewer determines that the approved study criteria are met.') }}
 
                             </div>
 
@@ -1116,12 +1274,11 @@
 
                         <div>
 
-                            <strong>Pending Review</strong>
+                            <strong>{{ $trEligibility('Pending Review') }}</strong>
 
                             <div>
 
-                                Record when the eligibility
-                                assessment remains incomplete.
+                                {{ $trEligibility('Record when the eligibility assessment remains incomplete.') }}
 
                             </div>
 
@@ -1135,12 +1292,11 @@
 
                         <div>
 
-                            <strong>Not Eligible</strong>
+                            <strong>{{ $trEligibility('Not Eligible') }}</strong>
 
                             <div>
 
-                                Record the review decision
-                                and provide an explanation.
+                                {{ $trEligibility('Record the review decision and provide an explanation.') }}
 
                             </div>
 
@@ -1156,17 +1312,15 @@
 
                         <i class="bi bi-exclamation-triangle me-1"></i>
 
-                        Important
+                        {{ $trEligibility('Important') }}
 
                     </h2>
 
                     <p>
 
-                        Eligibility must be assessed against
-                        the approved research protocol.
+                        {{ $trEligibility('Eligibility must be assessed against the approved research protocol.') }}
 
-                        An eligibility decision is not a
-                        substitute for documented patient consent.
+                        {{ $trEligibility('An eligibility decision is not a substitute for documented patient consent.') }}
 
                     </p>
 
@@ -1182,9 +1336,7 @@
 
             <i class="bi bi-lock me-1"></i>
 
-            You can view existing eligibility records,
-            but your account is not authorized
-            to submit eligibility reviews.
+            {{ $trEligibility('You can view existing eligibility records, but your account is not authorized to submit eligibility reviews.') }}
 
         </div>
 
@@ -1207,11 +1359,11 @@
 
                 <div>
 
-                    <h2>Eligibility Review History</h2>
+                    <h2>{{ $trEligibility('Eligibility Review History') }}</h2>
 
                     <p class="small text-secondary mb-0">
 
-                        Review previously recorded eligibility decisions.
+                        {{ $trEligibility('Review previously recorded eligibility decisions.') }}
 
                     </p>
 
@@ -1221,7 +1373,7 @@
 
             <span class="eligibility-count">
 
-                {{ $reviews->count() }} Reviews on This Page
+                {{ $reviews->count() }} {{ $trEligibility('Reviews on This Page') }}
 
             </span>
 
@@ -1246,7 +1398,7 @@
                                     <i class="bi bi-{{ $statusIcons[$review->status] ?? 'question-circle' }}"></i>
 
                                     {{ $statusLabels[$review->status]
-                                        ?? 'Unknown Status' }}
+                                        ?? $trEligibility('Unknown Status') }}
 
                                 </span>
 
@@ -1255,7 +1407,7 @@
                                     <i class="bi bi-calendar-event me-1"></i>
 
                                     {{ $review->reviewed_at?->format('d M Y, h:i A')
-                                        ?? 'Date not recorded' }}
+                                        ?? $trEligibility('Date not recorded') }}
 
                                 </span>
 
@@ -1267,14 +1419,14 @@
 
                                 <i class="bi bi-person me-1"></i>
 
-                                Reviewer
+                                {{ $trEligibility('Reviewer') }}
 
                             </div>
 
                             <div class="eligibility-detail-value">
 
                                 {{ $review->reviewer?->name
-                                    ?? 'Reviewer unavailable' }}
+                                    ?? $trEligibility('Reviewer unavailable') }}
 
                             </div>
 
@@ -1286,11 +1438,11 @@
 
                                     <i class="bi bi-journal-text me-1"></i>
 
-                                    Review Notes
+                                    {{ $trEligibility('Review Notes') }}
 
                                 </div>
 
-                                <div class="eligibility-notes">{{ $review->notes ?: 'No notes recorded.' }}</div>
+                                <div class="eligibility-notes">{{ $review->notes ?: $trEligibility('No notes recorded.') }}</div>
 
                             </div>
 
@@ -1310,12 +1462,11 @@
 
                     </div>
 
-                    <h3>No Eligibility Reviews Recorded</h3>
+                    <h3>{{ $trEligibility('No Eligibility Reviews Recorded') }}</h3>
 
                     <p>
 
-                        No eligibility decisions have
-                        been recorded for this patient.
+                        {{ $trEligibility('No eligibility decisions have been recorded for this patient.') }}
 
                     </p>
 
@@ -1328,7 +1479,7 @@
 
                             <i class="bi bi-plus-circle me-1"></i>
 
-                            Record First Review
+                            {{ $trEligibility('Record First Review') }}
 
                         </a>
 
@@ -1360,11 +1511,13 @@
 
         <i class="bi bi-shield-lock me-1"></i>
 
-        Confidential research information — authorized access only.
+        {{ $trEligibility('Confidential research information — authorized access only.') }}
 
     </div>
 
 </div>
+
+@endcan
 
 @endsection
 
@@ -1404,17 +1557,17 @@
         const decisions = {
 
             eligible: {
-                label: 'Eligible',
+                label: {{ Illuminate\Support\Js::from($trEligibility('Eligible')) }},
                 color: 'success'
             },
 
             pending: {
-                label: 'Pending Review',
+                label: {{ Illuminate\Support\Js::from($trEligibility('Pending Review')) }},
                 color: 'warning'
             },
 
             not_eligible: {
-                label: 'Not Eligible',
+                label: {{ Illuminate\Support\Js::from($trEligibility('Not Eligible')) }},
                 color: 'danger'
             }
 

@@ -1,6 +1,6 @@
 @extends('layouts.patients')
 
-@section('title', 'Patient Study Record')
+@section('title', app()->getLocale() === 'bn' ? 'রোগীর গবেষণা রেকর্ড' : 'Patient Study Record')
 
 @section('content')
     @php
@@ -13,6 +13,71 @@
          * $labRanges: lab limits keyed by test code
          * $consentVersions: approved active versions
          */
+        $wizardBn = app()->getLocale() === 'bn';
+
+        $wizardLabels = [
+            'Patient Study Record' => 'রোগীর গবেষণা রেকর্ড',
+            'Clinical Study Record' => 'ক্লিনিক্যাল গবেষণা রেকর্ড',
+            'Back to Patient' => 'রোগীর প্রোফাইলে ফিরে যান',
+            'Record Completion' => 'রেকর্ড সম্পন্ন হওয়ার অগ্রগতি',
+            'Saved record completion' => 'সংরক্ষিত রেকর্ডের অগ্রগতি',
+            'Patient record sections' => 'রোগীর রেকর্ডের বিভাগসমূহ',
+            'sections' => 'বিভাগ',
+            'Section' => 'বিভাগ',
+            'of' => 'এর মধ্যে',
+            'Saved complete' => 'সম্পন্ন ও সংরক্ষিত',
+            'Pending' => 'অসম্পন্ন',
+            'Previous' => 'পূর্ববর্তী',
+            'Next' => 'পরবর্তী',
+            'Save' => 'সংরক্ষণ করুন',
+            'Save & Finish' => 'সংরক্ষণ ও শেষ করুন',
+            'Save & Next' => 'সংরক্ষণ ও পরবর্তী বিভাগ',
+
+            'Completion reflects saved sections.' =>
+                'অগ্রগতি সংরক্ষিত বিভাগগুলোর ভিত্তিতে প্রদর্শিত হয়।',
+
+            'Missing information is not treated as normal.' =>
+                'অনুপলব্ধ তথ্যকে স্বাভাবিক হিসেবে গণ্য করা হয় না।',
+
+            'Beyond supplied critical limit' =>
+                'প্রদত্ত সংকটজনক সীমার বাইরে',
+
+            '↓ Below reference range' =>
+                '↓ রেফারেন্স সীমার নিচে',
+
+            '↑ Above reference range' =>
+                '↑ রেফারেন্স সীমার উপরে',
+
+            'Within supplied reference limits' =>
+                'প্রদত্ত রেফারেন্স সীমার মধ্যে',
+
+            'Your session expired. Sign in again before saving.' =>
+                'আপনার সেশনের মেয়াদ শেষ হয়েছে। সংরক্ষণের আগে পুনরায় সাইন ইন করুন।',
+
+            'The save could not be confirmed. Please try again.' =>
+                'সংরক্ষণ নিশ্চিত করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+
+            'Please check the highlighted fields.' =>
+                'অনুগ্রহ করে চিহ্নিত তথ্যের ঘরগুলো পরীক্ষা করুন।',
+
+            'Unable to save this section.' =>
+                'এই বিভাগটি সংরক্ষণ করা যায়নি।',
+
+            'Section saved successfully.' =>
+                'বিভাগটি সফলভাবে সংরক্ষিত হয়েছে।',
+
+            'Unable to save. Please try again.' =>
+                'সংরক্ষণ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+
+            'PDF, JPEG or PNG.' =>
+                'PDF, JPEG অথবা PNG।',
+        ];
+
+        $trWizard = static fn(string $label): string =>
+            $wizardBn
+                ? ($wizardLabels[$label] ?? $label)
+                : $label;
+
         $wizardData = $wizardData ?? [];
         $completedSections = $completedSections ?? [];
         $labRanges = $labRanges ?? [];
@@ -193,7 +258,7 @@
         <header class="d-flex justify-content-between align-items-start
                        flex-wrap gap-3 mb-4">
             <div>
-                <p class="rw-eyebrow">Clinical Study Record</p>
+                <p class="rw-eyebrow">{{ $trWizard('Clinical Study Record') }}</p>
                 <h1 class="h2 mb-2">Patient Record / রোগীর তথ্য</h1>
 
                 <p class="text-secondary mb-0">
@@ -206,16 +271,16 @@
             <a href="{{ route('patients.show', $patient) }}"
                class="btn btn-outline-secondary rounded-pill">
                 <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>
-                Back to Patient
+                {{ $trWizard('Back to Patient') }}
             </a>
         </header>
 
         <section class="rw-progress-card mb-4"
-                 aria-label="Saved record completion">
+                 aria-label="{{ $trWizard('Saved record completion') }}">
             <div class="d-flex justify-content-between gap-3 mb-2">
-                <span class="fw-semibold">Record Completion</span>
+                <span class="fw-semibold">{{ $trWizard('Record Completion') }}</span>
                 <strong id="rw-progress-label">
-                    {{ count($completedSections) }} / 11 sections
+                    {{ count($completedSections) }} / 11 {{ $trWizard('sections') }}
                 </strong>
             </div>
 
@@ -225,15 +290,15 @@
                  aria-valuemin="0"
                  aria-valuemax="100"
                  aria-valuenow="{{ $percentage }}"
-                 aria-label="Saved record completion">
+                 aria-label="{{ $trWizard('Saved record completion') }}">
                 <div class="progress-bar"
                      id="rw-progress-bar"
                      style="width: {{ $percentage }}%"></div>
             </div>
 
             <p class="small text-secondary mb-0 mt-2">
-                Completion reflects saved sections.
-                Missing information is not treated as normal.
+                {{ $trWizard('Completion reflects saved sections.') }}
+                {{ $trWizard('Missing information is not treated as normal.') }}
             </p>
         </section>
 
@@ -241,11 +306,13 @@
             <aside class="rw-navigation">
                 <div class="rw-step-list"
                      role="tablist"
-                     aria-label="Patient record sections"
+                     aria-label="{{ $trWizard('Patient record sections') }}"
                      aria-orientation="vertical">
 
                     @foreach ($sections as $key => [$title, $bangla, $icon])
-                        @php($complete = in_array($key, $completedSections, true))
+                       @php
+    $complete = in_array($key, $completedSections, true);
+@endphp
 
                         <button type="button"
                                 id="tab-{{ $key }}"
@@ -268,7 +335,7 @@
                             </span>
 
                             <span class="visually-hidden" data-step-status>
-                                {{ $complete ? 'Saved complete' : 'Pending' }}
+                                {{ $complete ? $trWizard('Saved complete') : $trWizard('Pending') }}
                             </span>
                         </button>
                     @endforeach
@@ -307,7 +374,11 @@
 
                                 <div>
                                     <p class="rw-eyebrow mb-1">
+                                        @if ($wizardBn)
+                                        ১১টি বিভাগের মধ্যে {{ $loop->iteration }} নম্বর বিভাগ
+                                    @else
                                         Section {{ $loop->iteration }} of 11
+                                    @endif
                                     </p>
 
                                     <h2 class="h4 mb-1">{{ $title }}</h2>
@@ -317,9 +388,9 @@
                                 </div>
                             </div>
 
-                            <fieldset @disabled(! $canEdit)>
+                         <fieldset @disabled(! $canEdit)>
                                 <div class="rw-panel-body">
-                                    @if ($key === 'labs')
+                                   <?php if ($key === 'labs'): ?>
                                         <div class="row g-3 mb-4">
                                             <x-record-field
                                                 name="labs.tested_at"
@@ -428,7 +499,7 @@
                                             @endforeach
                                         </div>
 
-                                    @elseif ($key === 'safety')
+                                   <?php elseif ($key === 'safety'): ?>
                                         <div class="row g-3">
                                             <x-record-field
                                                 name="safety.assessment_date"
@@ -459,7 +530,7 @@
                                             />
                                         </div>
 
-                                    @elseif ($key === 'consent')
+                                 <?php elseif ($key === 'consent'): ?>
                                         <div class="rw-consent-copy mb-4" lang="bn">
                                             <h3 class="h6">অবগত সম্মতি</h3>
 
@@ -505,7 +576,7 @@
                                                        class="form-control">
 
                                                 <div class="form-text">
-                                                    PDF, JPEG or PNG.
+                                                    {{ $trWizard('PDF, JPEG or PNG.') }}
                                                 </div>
                                             </div>
 
@@ -527,7 +598,7 @@
                                             </div>
                                         </div>
 
-                                    @else
+                                    <?php else: ?>
                                         <div class="row g-3">
                                             @foreach ($fields[$key] ?? [] as $field)
                                                 <x-record-field
@@ -540,7 +611,7 @@
                                                 />
                                             @endforeach
                                         </div>
-                                    @endif
+                                   <?php endif; ?>
                                 </div>
                             </fieldset>
 
@@ -550,7 +621,7 @@
                                         data-previous
                                         @disabled($loop->first)>
                                     <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>
-                                    Previous
+                                    {{ $trWizard('Previous') }}
                                 </button>
 
                                 <div class="d-flex flex-wrap gap-2">
@@ -566,7 +637,7 @@
                                             <i class="bi bi-check2-circle me-2"
                                                data-save-icon
                                                aria-hidden="true"></i>
-                                            Save
+                                            {{ $trWizard('Save') }}
                                         </button>
 
                                         <button type="submit"
@@ -580,14 +651,14 @@
                                             <i class="bi bi-arrow-right-circle me-2"
                                                data-save-icon
                                                aria-hidden="true"></i>
-                                            {{ $loop->last ? 'Save & Finish' : 'Save & Next' }}
+                                            {{ $loop->last ? $trWizard('Save & Finish') : $trWizard('Save & Next') }}
                                         </button>
                                     @else
                                         <button type="button"
                                                 class="btn btn-primary rounded-pill"
                                                 data-next
                                                 @disabled($loop->last)>
-                                            Next
+                                            {{ $trWizard('Next') }}
                                             <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
                                         </button>
                                     @endif
@@ -644,7 +715,7 @@
         const percentage = Math.round(complete / tabs.length * 100);
 
         document.getElementById('rw-progress-label').textContent =
-            `${complete} / ${tabs.length} sections`;
+            `${complete} / ${tabs.length} ${ {{ Illuminate\Support\Js::from($trWizard('sections')) }} }`;
 
         document.getElementById('rw-progress-bar').style.width =
             `${percentage}%`;
@@ -722,16 +793,16 @@
 
         if (critical) {
             card.classList.add('is-critical');
-            status.textContent = 'Beyond supplied critical limit';
+            status.textContent = {{ Illuminate\Support\Js::from($trWizard('Beyond supplied critical limit')) }};
         } else if (abnormal) {
             card.classList.add('is-borderline');
 
             status.textContent =
                 normalMin !== null && value < normalMin
-                    ? '↓ Below reference range'
-                    : '↑ Above reference range';
+                    ? {{ Illuminate\Support\Js::from($trWizard('↓ Below reference range')) }}
+                    : {{ Illuminate\Support\Js::from($trWizard('↑ Above reference range')) }};
         } else if (normalMin !== null || normalMax !== null) {
-            status.textContent = 'Within supplied reference limits';
+            status.textContent = {{ Illuminate\Support\Js::from($trWizard('Within supplied reference limits')) }};
         }
     }
 
@@ -792,7 +863,7 @@
 
                 if (response.status === 401 || response.status === 419) {
                     throw new Error(
-                        'Your session expired. Sign in again before saving.'
+                        {{ Illuminate\Support\Js::from($trWizard('Your session expired. Sign in again before saving.')) }}
                     );
                 }
 
@@ -800,7 +871,7 @@
 
                 if (!contentType.includes('application/json')) {
                     throw new Error(
-                        'The save could not be confirmed. Please try again.'
+                        {{ Illuminate\Support\Js::from($trWizard('The save could not be confirmed. Please try again.')) }}
                     );
                 }
 
@@ -828,13 +899,13 @@
                         .flat()[0];
 
                     throw new Error(
-                        firstMessage || 'Please check the highlighted fields.'
+                        firstMessage || {{ Illuminate\Support\Js::from($trWizard('Please check the highlighted fields.')) }}
                     );
                 }
 
                 if (!response.ok || result.saved !== true) {
                     throw new Error(
-                        result.message || 'Unable to save this section.'
+                        result.message || {{ Illuminate\Support\Js::from($trWizard('Unable to save this section.')) }}
                     );
                 }
 
@@ -844,14 +915,14 @@
                 tab.classList.toggle('is-complete', result.complete === true);
 
                 tab.querySelector('[data-step-status]').textContent =
-                    result.complete === true ? 'Saved complete' : 'Pending';
+                    result.complete === true ? {{ Illuminate\Support\Js::from($trWizard('Saved complete')) }} : {{ Illuminate\Support\Js::from($trWizard('Pending')) }};
 
                 updateProgress();
-                notify(result.message || 'Section saved successfully.');
+                notify(result.message || {{ Illuminate\Support\Js::from($trWizard('Section saved successfully.')) }});
 
                 moveNext = next && current < tabs.length - 1;
             } catch (error) {
-                notify(error.message || 'Unable to save. Please try again.', 'danger');
+                notify(error.message || {{ Illuminate\Support\Js::from($trWizard('Unable to save. Please try again.')) }}, 'danger');
             } finally {
                 busy = false;
 

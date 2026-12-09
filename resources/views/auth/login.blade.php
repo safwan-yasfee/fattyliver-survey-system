@@ -1,7 +1,7 @@
 
 @extends('layouts.auth')
 
-@section('title', 'Sign In')
+@section('title', __('ui.login'))
 
 @push('styles')
 <style>
@@ -187,29 +187,33 @@
     <section class="login-brand">
 
         <div class="login-brand-icon">
+
             <i class="bi bi-heart-pulse"
                aria-hidden="true"></i>
+
         </div>
 
-        <h3>Fatty Liver Research & Management</h3>
+        <h3>
+            {{ __('ui.brand_name') }}
+            {{ __('ui.brand_subtitle') }}
+        </h3>
 
         <span class="login-eyebrow">
-            CLINICAL STUDY WORKSPACE
+            {{ __('ui.clinical_study_workspace') }}
         </span>
 
         <h1>
-            Better records.<br>
-            Better care.
+            {{ __('ui.better_records') }}
+            <br>
+            {{ __('ui.better_care') }}
         </h1>
 
         <p>
-            A connected workspace for patient records,
-            clinical follow-up and research.
+            {{ __('ui.brand_description') }}
         </p>
 
         <p>
-            Secure information management for authorized
-            healthcare and research professionals.
+            {{ __('ui.secure_description') }}
         </p>
 
     </section>
@@ -220,35 +224,54 @@
 
         <div class="login-form-card">
 
-            <h2>Welcome back</h2>
+            {{-- Language switcher --}}
+
+            <div class="d-flex justify-content-end mb-4">
+
+                @include('partials.language-switcher')
+
+            </div>
+
+            <h2>
+                {{ __('ui.welcome_back') }}
+            </h2>
 
             <p class="login-description">
-                Sign in to access your clinical workspace.
+                {{ __('ui.login_description') }}
             </p>
 
             {{-- Validation errors --}}
 
             @if ($errors->any())
+
                 <div class="login-error" role="alert">
 
                     @foreach ($errors->all() as $error)
+
                         <div>{{ $error }}</div>
+
                     @endforeach
 
                 </div>
+
             @endif
 
             {{-- Success message --}}
 
             @if (session('status'))
+
                 <div class="login-success" role="status">
+
                     {{ session('status') }}
+
                 </div>
+
             @endif
 
             {{-- Login form --}}
 
-            <form method="POST" action="{{ route('login') }}">
+            <form method="POST"
+                  action="{{ route('login') }}">
 
                 @csrf
 
@@ -256,20 +279,20 @@
 
                     <label for="login-email"
                            class="login-label">
-                        Email Address
+
+                        {{ __('ui.email') }}
+
                     </label>
 
-                    <input
-                        type="email"
-                        id="login-email"
-                        name="email"
-                        class="login-input"
-                        value="{{ old('email') }}"
-                        placeholder="Enter your email"
-                        autocomplete="username"
-                        required
-                        autofocus
-                    >
+                    <input type="email"
+                           id="login-email"
+                           name="email"
+                           class="login-input"
+                           value="{{ old('email') }}"
+                           placeholder="{{ __('ui.enter_email') }}"
+                           autocomplete="username"
+                           required
+                           autofocus>
 
                 </div>
 
@@ -277,34 +300,29 @@
 
                     <label for="login-password"
                            class="login-label">
-                        Password
+
+                        {{ __('ui.password') }}
+
                     </label>
 
-                    <input
-                        type="password"
-                        id="login-password"
-                        name="password"
-                        class="login-input"
-                        placeholder="Enter your password"
-                        autocomplete="current-password"
-                        required
-                    >
+                    <input type="password"
+                           id="login-password"
+                           name="password"
+                           class="login-input"
+                           placeholder="{{ __('ui.enter_password') }}"
+                           autocomplete="current-password"
+                           required>
 
                 </div>
 
-                @if (Route::has('password.request'))
+                <button type="submit"
+                        class="login-submit">
 
-                    <a href="{{ route('password.request') }}"
-                       class="login-forgot">
-                        Forgot password?
-                    </a>
-
-                @endif
-
-                <button type="submit" class="login-submit">
                     <i class="bi bi-box-arrow-in-right me-2"
                        aria-hidden="true"></i>
-                    Sign In
+
+                    {{ __('ui.login') }}
+
                 </button>
 
             </form>
@@ -314,15 +332,19 @@
                 <i class="bi bi-shield-lock"
                    aria-hidden="true"></i>
 
-                Authorized users only.
+                {{ __('ui.authorized_only') }}
 
                 <div>
-                    Contact your administrator for account access.
+                    {{ __('ui.contact_admin') }}
                 </div>
 
                 <div class="mt-3">
+
                     &copy; {{ date('Y') }}
-                    Fatty Liver Research & Management
+
+                    {{ __('ui.brand_name') }}
+                    {{ __('ui.brand_subtitle') }}
+
                 </div>
 
             </div>

@@ -1,12 +1,14 @@
+@can('view-patient-records')
+@can('export-study-records')
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
 
-    <title>Doctor Advice - {{ $patient->study_code }}</title>
+    <title>{{ app()->getLocale() === 'bn' ? 'চিকিৎসকের পরামর্শ' : 'Doctor Advice' }} - {{ $patient->study_code }}</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
           rel="stylesheet">
@@ -89,22 +91,86 @@
 <body>
 
 @php
+    $advicePrintBn = app()->getLocale() === 'bn';
+
+    $advicePrintLabels = [
+        'Baseline' => 'প্রাথমিক ভিজিট',
+        '3 Months' => '৩ মাস',
+        '6 Months' => '৬ মাস',
+        '12 Months' => '১২ মাস',
+
+        'Print / Save as PDF' =>
+            'প্রিন্ট করুন / PDF হিসেবে সংরক্ষণ করুন',
+
+        'Back' => 'ফিরে যান',
+
+        'Fatty Liver Research & Management' =>
+            'ফ্যাটি লিভার গবেষণা ও ব্যবস্থাপনা',
+
+        'Clinical Study Workspace' =>
+            'ক্লিনিক্যাল গবেষণা কার্যক্ষেত্র',
+
+        'DOCTOR ADVICE' =>
+            'চিকিৎসকের পরামর্শ',
+
+        'Patient Information' => 'রোগীর তথ্য',
+        'Patient Name' => 'রোগীর নাম',
+        'Study Code' => 'গবেষণা কোড',
+        'Date of Birth' => 'জন্মতারিখ',
+        'Sex' => 'লিঙ্গ',
+        'Male' => 'পুরুষ',
+        'Female' => 'নারী',
+        'Other' => 'অন্যান্য',
+        'Visit' => 'ভিজিট',
+        'Assessment Date' => 'মূল্যায়নের তারিখ',
+        'Not recorded' => 'নথিভুক্ত নয়',
+
+        'Clinical Advice & Recommendations' =>
+            'ক্লিনিক্যাল পরামর্শ ও সুপারিশ',
+
+        'Doctor Information' => 'চিকিৎসকের তথ্য',
+
+        'Recorded By' => 'নথিভুক্ত করেছেন',
+
+        'Author unavailable' =>
+            'পরামর্শ প্রদানকারীর তথ্য অনুপলব্ধ',
+
+        'Recorded Date' => 'নথিভুক্ত করার তারিখ',
+
+        'Advice Reference' => 'পরামর্শের রেফারেন্স',
+
+        "Doctor's Signature" => 'চিকিৎসকের স্বাক্ষর',
+
+        'Confidential Clinical Document' =>
+            'গোপনীয় ক্লিনিক্যাল নথি',
+
+        'Generated from Fatty Liver Research & Patient Management System' =>
+            'ফ্যাটি লিভার গবেষণা ও রোগী ব্যবস্থাপনা সিস্টেম থেকে তৈরি',
+
+        'Printed' => 'প্রিন্ট করার সময়',
+    ];
+
+    $trAdvicePrint = static fn(string $label): string =>
+        $advicePrintBn
+            ? ($advicePrintLabels[$label] ?? $label)
+            : $label;
+
     $timePoints = [
-        'baseline' => 'Baseline',
-        'month_3' => '3 Months',
-        'month_6' => '6 Months',
-        'month_12' => '12 Months',
+        'baseline' => $trAdvicePrint('Baseline'),
+        'month_3' => $trAdvicePrint('3 Months'),
+        'month_6' => $trAdvicePrint('6 Months'),
+        'month_12' => $trAdvicePrint('12 Months'),
     ];
 @endphp
 
 <div class="text-center py-3 no-print">
     <button onclick="window.print()" class="btn btn-primary px-4">
-        Print / Save as PDF
+        {{ $trAdvicePrint("Print / Save as PDF") }}
     </button>
 
     <a href="{{ route('study-ui.suggestion', [$patient, $studyVisit]) }}"
        class="btn btn-outline-secondary">
-        Back
+        {{ $trAdvicePrint("Back") }}
     </a>
 </div>
 
@@ -113,49 +179,49 @@
     {{-- Report Header --}}
     <header class="report-header text-center mb-4">
         <h4 class="fw-bold mb-2">
-            Fatty Liver Research & Management
+            {{ $trAdvicePrint("Fatty Liver Research & Management") }}
         </h4>
 
         <p class="text-secondary mb-2">
-            Clinical Study Workspace
+            {{ $trAdvicePrint("Clinical Study Workspace") }}
         </p>
 
         <h2 class="fw-bold text-primary mb-0">
-            DOCTOR ADVICE
+            {{ $trAdvicePrint("DOCTOR ADVICE") }}
         </h2>
     </header>
 
     {{-- Patient Information --}}
     <section class="mb-4">
-        <h3 class="section-heading">Patient Information</h3>
+        <h3 class="section-heading">{{ $trAdvicePrint("Patient Information") }}</h3>
 
         <table class="table table-bordered">
             <tbody>
                 <tr>
-                    <th>Patient Name</th>
+                    <th>{{ $trAdvicePrint("Patient Name") }}</th>
                     <td>{{ $patient->full_name }}</td>
                 </tr>
 
                 <tr>
-                    <th>Study Code</th>
+                    <th>{{ $trAdvicePrint("Study Code") }}</th>
                     <td>{{ $patient->study_code }}</td>
                 </tr>
 
                 <tr>
-                    <th>Date of Birth</th>
+                    <th>{{ $trAdvicePrint("Date of Birth") }}</th>
                     <td>
                         {{ $patient->date_of_birth?->format('d M Y')
-                            ?? 'Not recorded' }}
+                            ?? $trAdvicePrint('Not recorded') }}
                     </td>
                 </tr>
 
                 <tr>
-                    <th>Sex</th>
-                    <td>{{ $patient->sex ?? 'Not recorded' }}</td>
+                    <th>{{ $trAdvicePrint("Sex") }}</th>
+                    <td>{{ $trAdvicePrint($patient->sex ?? 'Not recorded') }}</td>
                 </tr>
 
                 <tr>
-                    <th>Visit</th>
+                    <th>{{ $trAdvicePrint("Visit") }}</th>
                     <td>
                         {{ $timePoints[$studyVisit->time_point]
                             ?? $studyVisit->time_point }}
@@ -163,10 +229,10 @@
                 </tr>
 
                 <tr>
-                    <th>Assessment Date</th>
+                    <th>{{ $trAdvicePrint("Assessment Date") }}</th>
                     <td>
                         {{ $studyVisit->assessment_date?->format('d M Y')
-                            ?? 'Not recorded' }}
+                            ?? $trAdvicePrint('Not recorded') }}
                     </td>
                 </tr>
             </tbody>
@@ -176,7 +242,7 @@
     {{-- Doctor Advice --}}
     <section class="mb-4">
         <h3 class="section-heading">
-            Clinical Advice & Recommendations
+            {{ $trAdvicePrint("Clinical Advice & Recommendations") }}
         </h3>
 
         <div class="advice border rounded">{{ $record->suggestion }}</div>
@@ -184,48 +250,48 @@
 
     {{-- Doctor Information --}}
     <section class="mb-4">
-        <h3 class="section-heading">Doctor Information</h3>
+        <h3 class="section-heading">{{ $trAdvicePrint("Doctor Information") }}</h3>
 
         <table class="table table-bordered">
             <tbody>
                 <tr>
-                    <th>Recorded By</th>
-                    <td>{{ $record->author_name ?? 'Author unavailable' }}</td>
+                    <th>{{ $trAdvicePrint("Recorded By") }}</th>
+                    <td>{{ $record->author_name ?? $trAdvicePrint('Author unavailable') }}</td>
                 </tr>
 
                 <tr>
-                    <th>Recorded Date</th>
+                    <th>{{ $trAdvicePrint("Recorded Date") }}</th>
                     <td>
                         {{ $record->created_at
                             ? \Illuminate\Support\Carbon::parse($record->created_at)->format('d M Y, h:i A')
-                            : 'Not recorded' }}
+                            : $trAdvicePrint('Not recorded') }}
                     </td>
                 </tr>
 
                 <tr>
-                    <th>Advice Reference</th>
+                    <th>{{ $trAdvicePrint("Advice Reference") }}</th>
                     <td>ADV-{{ $record->id }}</td>
                 </tr>
             </tbody>
         </table>
 
         <div class="signature">
-            Doctor's Signature
+            {{ $trAdvicePrint("Doctor's Signature") }}
         </div>
     </section>
 
     {{-- Footer --}}
     <footer class="border-top pt-3 mt-5 text-center">
         <small class="text-secondary">
-            Confidential Clinical Document
+            {{ $trAdvicePrint("Confidential Clinical Document") }}
         </small>
 
         <p class="small text-secondary mb-1">
-            Generated from Fatty Liver Research & Patient Management System
+            {{ $trAdvicePrint("Generated from Fatty Liver Research & Patient Management System") }}
         </p>
 
         <small class="text-secondary">
-            Printed: {{ now()->format('d M Y, h:i A') }}
+            {{ $trAdvicePrint('Printed') }}: {{ now()->format('d M Y, h:i A') }}
         </small>
     </footer>
 
@@ -233,3 +299,5 @@
 
 </body>
 </html>
+@endcan
+@endcan

@@ -3,11 +3,29 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Models\Role;
 use App\Models\Patient;
 use App\Models\Visit;
 use App\Models\VisitVital;
+use App\Models\LabTest;
 use App\Models\LabResult;
 use App\Models\FibrosisScore;
+use App\Models\MedicalHistory;
+use App\Models\LifestyleProfile;
+use App\Models\DietPlan;
+use App\Models\Treatment;
+use App\Models\Adherence;
+use App\Models\AdverseEvent;
+use App\Models\FollowUp;
+use App\Models\ElastographyResult;
+use App\Models\ClinicalAlert;
+use App\Models\EligibilityReview;
+use App\Models\Consent;
+use App\Models\ConsentVersion;
+use App\Models\ConsentDocument;
+use App\Models\VisitSafetyAssessment;
+
+use App\Services\PermissionService;
 use App\Observers\StudyAuditObserver;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -21,101 +39,145 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Role and account verification
-        $allowed = static function (User $user, array $roles): bool {
-            $role = strtolower(
-                trim((string) $user->role?->name)
-            );
+        /*
+        |--------------------------------------------------------------------------
+        | Dynamic Role-Based Authorization
+        |--------------------------------------------------------------------------
+        */
 
-            return (int) $user->is_active === 1
-                && $user->status === 'active'
-                && in_array($role, $roles, true);
-        };
+        $permissions = [
 
-        // 1. View patient records
-        Gate::define(
+
+
+            // Granular Clinical Permissions
+
+            'edit-medical-history',
+            'edit-lifestyle-profile',
+            'schedule-visits',
+            'record-visit-data',
+            'complete-visits',
+            'reschedule-visits',
+            'manage-lab-results',
+            'manage-imaging-results',
+            'manage-fibrosis-scores',
+            'manage-safety-assessments',
+            'manage-treatment',
+            'record-adherence',
+            'record-adverse-events',
+            'manage-counselling',
+            'manage-follow-ups',
+            'manage-clinical-alerts',
+            'approve-visit-revisions',
+            'import-historical-data',
+
+            // Study UI Management
+
+            'write-study-records',
+            'write-study-advice',
+            'export-study-records',
+
+            // Patient Management
+
             'view-patient-records',
-            fn (User $user): bool => $allowed(
-                $user,
-                ['admin', 'doctor', 'assistant']
-            )
-        );
-
-        // 2. Manage patient records
-        Gate::define(
+            'create-patients',
             'manage-patient-records',
-            fn (User $user): bool => $allowed(
-                $user,
-                ['admin']
-            )
-        );
-
-        // 3. Archive and restore patients
-        Gate::define(
             'archive-patients',
-            fn (User $user): bool => $allowed(
-                $user,
-                ['admin', 'assistant']
-            )
-        );
 
-        // 4. Manage users
-        Gate::define(
-            'manage-users',
-            fn (User $user): bool => $allowed(
-                $user,
-                ['admin']
-            )
-        );
+            // Clinical Management
 
-        // 5. Review patient eligibility
-        Gate::define(
             'review-patient-eligibility',
-            fn (User $user): bool => $allowed(
-                $user,
-                ['admin', 'doctor']
-            )
-        );
-
-        // 6. Record patient consent
-        Gate::define(
             'record-patient-consent',
-            fn (User $user): bool => $allowed(
-                $user,
-                ['admin', 'doctor']
-            )
-        );
-
-        // 7. Write doctor suggestions
-        Gate::define(
             'write-doctor-suggestion',
-            fn (User $user): bool => $allowed(
-                $user,
-                ['doctor']
-            )
-        );
 
-        // 8. View audit logs
-        Gate::define(
+            // Administration
+
+            'manage-users',
+            'manage-permissions',
+            'manage-user-access',
+            'assign-supervisors',
             'view-audit-logs',
-            fn (User $user): bool => $allowed(
-                $user,
-                ['admin']
-            )
-        );
+            'view-permission-audit-logs',
 
-        // Register Audit Observer
+            // Survey Management
+
+            'view-survey-dashboard',
+            'view-assigned-patients',
+            'collect-survey-data',
+            'submit-survey-data',
+        ];
+
+        foreach ($permissions as $permission) {
+
+            Gate::define(
+                $permission,
+                function (User $user) use ($permission): bool {
+
+                    return app(PermissionService::class)
+                        ->allows($user, $permission);
+                }
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Automatic Study Audit Logging
+        |--------------------------------------------------------------------------
+        */
+
         $auditedModels = [
+
+                // User and role management
+
             User::class,
+            Role::class,
+
+                // Patient management
+
             Patient::class,
+            MedicalHistory::class,
+            LifestyleProfile::class,
+
+                // Clinical visits
+
             Visit::class,
             VisitVital::class,
+
+                // Laboratory and imaging
+
+            LabTest::class,
             LabResult::class,
+            ElastographyResult::class,
             FibrosisScore::class,
+
+                // Treatment and counselling
+
+            Treatment::class,
+            Adherence::class,
+            DietPlan::class,
+
+                // Patient safety
+
+            AdverseEvent::class,
+            VisitSafetyAssessment::class,
+            ClinicalAlert::class,
+
+                // Follow-up
+
+            FollowUp::class,
+
+                // Research management
+
+            EligibilityReview::class,
+            Consent::class,
+            ConsentVersion::class,
+            ConsentDocument::class,
         ];
 
         foreach ($auditedModels as $model) {
-            $model::observe(StudyAuditObserver::class);
+
+            $model::observe(
+                StudyAuditObserver::class
+            );
         }
     }
 }

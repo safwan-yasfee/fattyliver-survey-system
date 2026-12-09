@@ -1,7 +1,7 @@
 
 @extends('layouts.patients')
 
-@section('title', 'Patient Consent Management')
+@section('title', app()->getLocale() === 'bn' ? 'রোগীর সম্মতিপত্র ব্যবস্থাপনা' : 'Patient Consent Management')
 
 @push('styles')
 <style>
@@ -634,38 +634,273 @@
 @endpush
 
 @section('content')
+@can('view-patient-records')
 
 @php
+
+    $consentBn = app()->getLocale() === 'bn';
+
+    $consentLabels = [
+        'Patient Consent Management' =>
+            'রোগীর সম্মতিপত্র ব্যবস্থাপনা',
+
+        'No Signed Consent' =>
+            'স্বাক্ষরিত সম্মতিপত্র নেই',
+
+        'No signed consent has been recorded.' =>
+            'কোনো স্বাক্ষরিত সম্মতিপত্র নথিভুক্ত করা হয়নি।',
+
+        'Withdrawn' =>
+            'প্রত্যাহার করা হয়েছে',
+
+        'Withdrawal of consent has been recorded.' =>
+            'সম্মতি প্রত্যাহারের তথ্য নথিভুক্ত করা হয়েছে।',
+
+        'Signed — Not Withdrawn' =>
+            'স্বাক্ষরিত — প্রত্যাহার করা হয়নি',
+
+        'The latest consent record is signed and has not been withdrawn.' =>
+            'সর্বশেষ সম্মতিপত্র স্বাক্ষরিত এবং প্রত্যাহার করা হয়নি।',
+
+        'CLINICAL WORKSPACE / CONSENT MANAGEMENT' =>
+            'ক্লিনিক্যাল কার্যক্ষেত্র / সম্মতিপত্র ব্যবস্থাপনা',
+
+        'Record signed consent documents, review consent history and document withdrawals.' =>
+            'স্বাক্ষরিত সম্মতিপত্র নথিভুক্ত করুন, সম্মতির ইতিহাস পর্যালোচনা করুন এবং প্রত্যাহারের তথ্য নথিভুক্ত করুন।',
+
+        'Back to Patient Profile' =>
+            'রোগীর প্রোফাইলে ফিরে যান',
+
+        'Study Code' =>
+            'গবেষণা কোড',
+
+        'Patient ID' =>
+            'রোগীর আইডি',
+
+        'Research Consent Documentation' =>
+            'গবেষণার সম্মতিপত্র নথিভুক্তকরণ',
+
+        'Consent management sections' =>
+            'সম্মতিপত্র ব্যবস্থাপনার বিভাগসমূহ',
+
+        'Current Consent' =>
+            'বর্তমান সম্মতিপত্র',
+
+        'Record Signed Consent' =>
+            'স্বাক্ষরিত সম্মতিপত্র নথিভুক্ত করুন',
+
+        'Consent History' =>
+            'সম্মতিপত্রের ইতিহাস',
+
+        'Current Consent Status' =>
+            'বর্তমান সম্মতির অবস্থা',
+
+        'Latest recorded patient consent information.' =>
+            'রোগীর সর্বশেষ নথিভুক্ত সম্মতির তথ্য।',
+
+        'Current Recorded Status' =>
+            'বর্তমান নথিভুক্ত অবস্থা',
+
+        'Consent Version' =>
+            'সম্মতিপত্রের সংস্করণ',
+
+        'Not recorded' =>
+            'নথিভুক্ত নয়',
+
+        'Signed Date & Time' =>
+            'স্বাক্ষরের তারিখ ও সময়',
+
+        'Recorded By' =>
+            'নথিভুক্ত করেছেন',
+
+        'User unavailable' =>
+            'ব্যবহারকারী অনুপলব্ধ',
+
+        'Withdrawal Date & Time' =>
+            'প্রত্যাহারের তারিখ ও সময়',
+
+        'Consent Documentation Instructions' =>
+            'সম্মতিপত্র নথিভুক্ত করার নির্দেশনা',
+
+        'Record information from the actual signed consent document using the appropriate approved version.' =>
+            'উপযুক্ত অনুমোদিত সংস্করণ ব্যবহার করে প্রকৃত স্বাক্ষরিত সম্মতিপত্রের তথ্য নথিভুক্ত করুন।',
+
+        'Recording consent in this system does not replace the informed consent process.' =>
+            'এই সিস্টেমে সম্মতি নথিভুক্ত করা অবহিত সম্মতি গ্রহণের প্রক্রিয়ার বিকল্প নয়।',
+
+        'All dates and times use the application timezone:' =>
+            'সব তারিখ ও সময় অ্যাপ্লিকেশনের সময় অঞ্চল অনুযায়ী প্রদর্শিত হয়:',
+
+        'Please correct the following errors:' =>
+            'অনুগ্রহ করে নিচের ত্রুটিগুলো সংশোধন করুন:',
+
+        'Enter details from the signed patient consent document.' =>
+            'রোগীর স্বাক্ষরিত সম্মতিপত্রের বিস্তারিত তথ্য লিখুন।',
+
+        'No Active Consent Versions' =>
+            'কোনো সক্রিয় সম্মতিপত্রের সংস্করণ নেই',
+
+        'No active consent versions are available.' =>
+            'কোনো সক্রিয় সম্মতিপত্রের সংস্করণ উপলব্ধ নেই।',
+
+        'Ask Admin to create and activate an approved consent version.' =>
+            'অনুমোদিত সম্মতিপত্রের সংস্করণ তৈরি ও সক্রিয় করতে অ্যাডমিনকে বলুন।',
+
+        'Select approved consent version' =>
+            'অনুমোদিত সম্মতিপত্রের সংস্করণ নির্বাচন করুন',
+
+        'Select the version used in the signed document.' =>
+            'স্বাক্ষরিত নথিতে ব্যবহৃত সংস্করণটি নির্বাচন করুন।',
+
+        'Signed Date and Time' =>
+            'স্বাক্ষরের তারিখ ও সময়',
+
+        'Timezone:' =>
+            'সময় অঞ্চল:',
+
+        'Additional Consent Notes' =>
+            'সম্মতিপত্রের অতিরিক্ত নোট',
+
+        'Enter relevant consent documentation notes' =>
+            'সম্মতিপত্র সম্পর্কিত প্রাসঙ্গিক নোট লিখুন',
+
+        'Consent Confirmation' =>
+            'সম্মতির তথ্য নিশ্চিতকরণ',
+
+        'I confirm consent was obtained and these details match the signed document.' =>
+            'আমি নিশ্চিত করছি যে সম্মতি গ্রহণ করা হয়েছে এবং এই তথ্যগুলো স্বাক্ষরিত নথির সঙ্গে সামঞ্জস্যপূর্ণ।',
+
+        'Required fields' =>
+            'আবশ্যিক তথ্য',
+
+        'Cancel' =>
+            'বাতিল করুন',
+
+        'Save Consent' =>
+            'সম্মতিপত্র সংরক্ষণ করুন',
+
+        'Recording Guide' =>
+            'নথিভুক্তকরণের নির্দেশিকা',
+
+        'Verify the signed consent document.' =>
+            'স্বাক্ষরিত সম্মতিপত্র যাচাই করুন।',
+
+        'Select the matching approved consent version.' =>
+            'সংশ্লিষ্ট অনুমোদিত সম্মতিপত্রের সংস্করণ নির্বাচন করুন।',
+
+        'Record the actual signing date and time.' =>
+            'স্বাক্ষরের প্রকৃত তারিখ ও সময় নথিভুক্ত করুন।',
+
+        'Confirm the recorded information matches the signed document.' =>
+            'নথিভুক্ত তথ্য স্বাক্ষরিত নথির সঙ্গে সামঞ্জস্যপূর্ণ কি না নিশ্চিত করুন।',
+
+        'Patient Privacy' =>
+            'রোগীর তথ্যের গোপনীয়তা',
+
+        'Consent documents contain confidential patient information.' =>
+            'সম্মতিপত্রে রোগীর গোপনীয় তথ্য থাকে।',
+
+        'Access and handling must follow the approved study protocol and authorization requirements.' =>
+            'প্রবেশাধিকার ও তথ্য ব্যবস্থাপনার ক্ষেত্রে অনুমোদিত গবেষণা প্রোটোকল এবং অনুমোদনের শর্ত অনুসরণ করতে হবে।',
+
+        'Your account can view consent records but is not authorized to record or withdraw patient consent.' =>
+            'আপনার অ্যাকাউন্ট সম্মতিপত্রের রেকর্ড দেখতে পারবে, তবে রোগীর সম্মতি নথিভুক্ত বা প্রত্যাহার করার জন্য অনুমোদিত নয়।',
+
+        'Review recorded consent versions, documents and withdrawal details.' =>
+            'নথিভুক্ত সম্মতিপত্রের সংস্করণ, নথি ও প্রত্যাহারের বিস্তারিত পর্যালোচনা করুন।',
+
+        'Records on This Page' =>
+            'এই পৃষ্ঠায় রেকর্ড',
+
+        'Current — Not Withdrawn' =>
+            'বর্তমান — প্রত্যাহার করা হয়নি',
+
+        'Earlier Consent Record' =>
+            'পূর্ববর্তী সম্মতিপত্রের রেকর্ড',
+
+        'Signed Date Not Recorded' =>
+            'স্বাক্ষরের তারিখ নথিভুক্ত নয়',
+
+        'Unknown version' =>
+            'অজানা সংস্করণ',
+
+        'Title not recorded' =>
+            'শিরোনাম নথিভুক্ত নয়',
+
+        'Consent Withdrawal Record' =>
+            'সম্মতি প্রত্যাহারের রেকর্ড',
+
+        'Withdrawal Reason' =>
+            'প্রত্যাহারের কারণ',
+
+        'Record Consent Withdrawal' =>
+            'সম্মতি প্রত্যাহারের তথ্য নথিভুক্ত করুন',
+
+        "Use this form to document withdrawal of the patient's current consent." =>
+            'রোগীর বর্তমান সম্মতি প্রত্যাহারের তথ্য নথিভুক্ত করতে এই ফর্ম ব্যবহার করুন।',
+
+        'Record the actual withdrawal date and documented reason, following the approved study protocol.' =>
+            'অনুমোদিত গবেষণা প্রোটোকল অনুসরণ করে প্রত্যাহারের প্রকৃত তারিখ ও নথিভুক্ত কারণ লিখুন।',
+
+        'Record withdrawal of this patient’s consent?' =>
+            'এই রোগীর সম্মতি প্রত্যাহারের তথ্য নথিভুক্ত করবেন?',
+
+        'Withdrawal Date and Time' =>
+            'প্রত্যাহারের তারিখ ও সময়',
+
+        'Enter the documented withdrawal reason' =>
+            'প্রত্যাহারের নথিভুক্ত কারণ লিখুন',
+
+        'Record Withdrawal' =>
+            'প্রত্যাহারের তথ্য সংরক্ষণ করুন',
+
+        'No Consent Records' =>
+            'কোনো সম্মতিপত্রের রেকর্ড নেই',
+
+        'No patient consent records have been entered yet.' =>
+            'এখনো রোগীর কোনো সম্মতিপত্রের তথ্য নথিভুক্ত করা হয়নি।',
+
+        'Record First Consent' =>
+            'প্রথম সম্মতিপত্র নথিভুক্ত করুন',
+
+        'Confidential consent documentation — authorized access only.' =>
+            'গোপনীয় সম্মতিপত্রের নথি — শুধু অনুমোদিত প্রবেশাধিকার।',
+    ];
+
+    $trConsent = static fn(string $label): string =>
+        $consentBn
+            ? ($consentLabels[$label] ?? $label)
+            : $label;
 
     if (!$latestConsent || !$latestConsent->signed_at) {
 
         $currentStatus = 'pending';
 
-        $currentLabel = 'No Signed Consent';
+        $currentLabel = $trConsent('No Signed Consent');
 
         $currentIcon = 'hourglass-split';
 
-        $currentDescription = 'No signed consent has been recorded.';
+        $currentDescription = $trConsent('No signed consent has been recorded.');
 
     } elseif ($latestConsent->withdrawn_at) {
 
         $currentStatus = 'withdrawn';
 
-        $currentLabel = 'Withdrawn';
+        $currentLabel = $trConsent('Withdrawn');
 
         $currentIcon = 'x-circle';
 
-        $currentDescription = 'Withdrawal of consent has been recorded.';
+        $currentDescription = $trConsent('Withdrawal of consent has been recorded.');
 
     } else {
 
         $currentStatus = 'signed';
 
-        $currentLabel = 'Signed — Not Withdrawn';
+        $currentLabel = $trConsent('Signed — Not Withdrawn');
 
         $currentIcon = 'shield-check';
 
-        $currentDescription = 'The latest consent record is signed and has not been withdrawn.';
+        $currentDescription = $trConsent('The latest consent record is signed and has not been withdrawn.');
 
     }
 
@@ -681,16 +916,15 @@
 
             <p class="consent-eyebrow">
 
-                CLINICAL WORKSPACE / CONSENT MANAGEMENT
+                {{ $trConsent('CLINICAL WORKSPACE / CONSENT MANAGEMENT') }}
 
             </p>
 
-            <h1>Patient Consent Management</h1>
+            <h1>{{ $trConsent('Patient Consent Management') }}</h1>
 
             <p class="text-secondary mb-0">
 
-                Record signed consent documents, review consent
-                history and document withdrawals.
+                {{ $trConsent("Record signed consent documents, review consent history and document withdrawals.") }}
 
             </p>
 
@@ -701,7 +935,7 @@
 
             <i class="bi bi-arrow-left me-1"></i>
 
-            Back to Patient Profile
+            {{ $trConsent('Back to Patient Profile') }}
 
         </a>
 
@@ -728,13 +962,13 @@
 
                     <div class="consent-patient-code">
 
-                        Study Code: {{ $patient->study_code }}
+                        {{ $trConsent('Study Code') }}: {{ $patient->study_code }}
 
                     </div>
 
                     <div class="consent-patient-code">
 
-                        Patient ID: #{{ $patient->patient_id }}
+                        {{ $trConsent('Patient ID') }}: #{{ $patient->patient_id }}
 
                     </div>
 
@@ -746,7 +980,7 @@
 
                 <i class="bi bi-shield-lock me-1"></i>
 
-                Research Consent Documentation
+                {{ $trConsent('Research Consent Documentation') }}
 
             </div>
 
@@ -757,7 +991,7 @@
     {{-- Internal navigation --}}
 
     <nav class="consent-navigation"
-         aria-label="Consent management sections">
+         aria-label="{{ $trConsent('Consent management sections') }}">
 
         <div class="d-flex flex-wrap gap-2">
 
@@ -765,7 +999,7 @@
 
                 <i class="bi bi-shield-check"></i>
 
-                Current Consent
+                {{ $trConsent('Current Consent') }}
 
             </a>
 
@@ -775,7 +1009,7 @@
 
                     <i class="bi bi-file-earmark-plus"></i>
 
-                    Record Signed Consent
+                    {{ $trConsent('Record Signed Consent') }}
 
                 </a>
 
@@ -785,7 +1019,7 @@
 
                 <i class="bi bi-clock-history"></i>
 
-                Consent History
+                {{ $trConsent('Consent History') }}
 
             </a>
 
@@ -810,11 +1044,11 @@
 
                 <div>
 
-                    <h2>Current Consent Status</h2>
+                    <h2>{{ $trConsent('Current Consent Status') }}</h2>
 
                     <p class="small text-secondary mb-0">
 
-                        Latest recorded patient consent information.
+                        {{ $trConsent('Latest recorded patient consent information.') }}
 
                     </p>
 
@@ -842,7 +1076,7 @@
 
                         <p class="small text-secondary mb-2">
 
-                            Current Recorded Status
+                            {{ $trConsent('Current Recorded Status') }}
 
                         </p>
 
@@ -872,14 +1106,14 @@
 
                             <i class="bi bi-file-earmark-text me-1"></i>
 
-                            Consent Version
+                            {{ $trConsent('Consent Version') }}
 
                         </div>
 
                         <div class="consent-detail-value">
 
                             {{ $latestConsent?->consentVersion?->version_code
-                                ?? 'Not recorded' }}
+                                ?? $trConsent('Not recorded') }}
 
                         </div>
 
@@ -901,14 +1135,14 @@
 
                             <i class="bi bi-calendar-event me-1"></i>
 
-                            Signed Date &amp; Time
+                            {{ $trConsent('Signed Date & Time') }}
 
                         </div>
 
                         <div class="consent-detail-value">
 
                             {{ $latestConsent?->signed_at?->format('d M Y, h:i A')
-                                ?? 'Not recorded' }}
+                                ?? $trConsent('Not recorded') }}
 
                         </div>
 
@@ -920,7 +1154,7 @@
 
                             <i class="bi bi-person me-1"></i>
 
-                            Recorded By
+                            {{ $trConsent('Recorded By') }}
 
                         </div>
 
@@ -928,8 +1162,8 @@
 
                             {{ $latestConsent
                                 ? ($latestConsent->recordedBy?->name
-                                    ?? 'User unavailable')
-                                : 'Not recorded' }}
+                                    ?? $trConsent('User unavailable'))
+                                : $trConsent('Not recorded') }}
 
                         </div>
 
@@ -941,7 +1175,7 @@
 
                             <div class="consent-detail-label">
 
-                                Withdrawal Date &amp; Time
+                                {{ $trConsent('Withdrawal Date & Time') }}
 
                             </div>
 
@@ -971,17 +1205,15 @@
 
         <div>
 
-            <strong>Consent Documentation Instructions</strong>
+            <strong>{{ $trConsent('Consent Documentation Instructions') }}</strong>
 
             <p class="mb-0 mt-1">
 
-                Record information from the actual signed consent
-                document using the appropriate approved version.
+                {{ $trConsent("Record information from the actual signed consent document using the appropriate approved version.") }}
 
-                Recording consent in this system does not replace
-                the informed consent process.
+                {{ $trConsent("Recording consent in this system does not replace the informed consent process.") }}
 
-                All dates and times use the application timezone:
+                {{ $trConsent('All dates and times use the application timezone:') }}
                 {{ config('app.timezone') }}.
 
             </p>
@@ -996,7 +1228,7 @@
 
         <div class="alert alert-danger mb-4" role="alert">
 
-            <strong>Please correct the following errors:</strong>
+            <strong>{{ $trConsent('Please correct the following errors:') }}</strong>
 
             <ul class="mb-0 mt-2">
 
@@ -1035,12 +1267,11 @@
 
                             <div>
 
-                                <h2>Record Signed Consent</h2>
+                                <h2>{{ $trConsent('Record Signed Consent') }}</h2>
 
                                 <p class="small text-secondary mb-0">
 
-                                    Enter details from the signed
-                                    patient consent document.
+                                    {{ $trConsent("Enter details from the signed patient consent document.") }}
 
                                 </p>
 
@@ -1056,14 +1287,13 @@
 
                             <div class="alert alert-warning mb-0">
 
-                                <strong>No Active Consent Versions</strong>
+                                <strong>{{ $trConsent('No Active Consent Versions') }}</strong>
 
                                 <p class="mb-0 mt-2">
 
-                                    No active consent versions are available.
+                                    {{ $trConsent('No active consent versions are available.') }}
 
-                                    Ask Admin to create and activate
-                                    an approved consent version.
+                                    {{ $trConsent("Ask Admin to create and activate an approved consent version.") }}
 
                                 </p>
 
@@ -1091,7 +1321,7 @@
                                         <label for="consent_version_id"
                                                class="form-label">
 
-                                            Consent Version
+                                            {{ $trConsent('Consent Version') }}
 
                                             <span class="text-danger">*</span>
 
@@ -1106,7 +1336,7 @@
 
                                             <option value="">
 
-                                                Select approved consent version
+                                                {{ $trConsent('Select approved consent version') }}
 
                                             </option>
 
@@ -1142,8 +1372,7 @@
 
                                         <div class="form-text">
 
-                                            Select the version used
-                                            in the signed document.
+                                            {{ $trConsent("Select the version used in the signed document.") }}
 
                                         </div>
 
@@ -1156,7 +1385,7 @@
                                         <label for="signed_at"
                                                class="form-label">
 
-                                            Signed Date and Time
+                                            {{ $trConsent('Signed Date and Time') }}
 
                                             <span class="text-danger">*</span>
 
@@ -1183,7 +1412,7 @@
 
                                         <div class="form-text">
 
-                                            Timezone:
+                                            {{ $trConsent('Timezone:') }}
 
                                             {{ config('app.timezone') }}
 
@@ -1198,7 +1427,7 @@
                                         <label for="notes"
                                                class="form-label">
 
-                                            Additional Consent Notes
+                                            {{ $trConsent('Additional Consent Notes') }}
 
                                         </label>
 
@@ -1208,7 +1437,7 @@
                                             rows="4"
                                             maxlength="10000"
                                             class="form-control @error('notes') is-invalid @enderror"
-                                            placeholder="Enter relevant consent documentation notes"
+                                            placeholder="{{ $trConsent('Enter relevant consent documentation notes') }}"
                                         >{{ old('notes') }}</textarea>
 
                                         @error('notes')
@@ -1233,7 +1462,7 @@
 
                                         <i class="bi bi-shield-check me-1"></i>
 
-                                        Consent Confirmation
+                                        {{ $trConsent('Consent Confirmation') }}
 
                                     </h3>
 
@@ -1254,9 +1483,7 @@
                                             class="form-check-label"
                                         >
 
-                                            I confirm consent was obtained
-                                            and these details match
-                                            the signed document.
+                                            {{ $trConsent("I confirm consent was obtained and these details match the signed document.") }}
 
                                         </label>
 
@@ -1284,7 +1511,7 @@
 
                                     <span class="text-danger">*</span>
 
-                                    Required fields
+                                    {{ $trConsent('Required fields') }}
 
                                 </span>
 
@@ -1295,7 +1522,7 @@
 
                                         <i class="bi bi-x-circle me-1"></i>
 
-                                        Cancel
+                                        {{ $trConsent('Cancel') }}
 
                                     </a>
 
@@ -1306,7 +1533,7 @@
 
                                         <i class="bi bi-check-circle me-1"></i>
 
-                                        Save Consent
+                                        {{ $trConsent('Save Consent') }}
 
                                     </button>
 
@@ -1332,7 +1559,7 @@
 
                         <i class="bi bi-clipboard2-check me-1"></i>
 
-                        Recording Guide
+                        {{ $trConsent('Recording Guide') }}
 
                     </h2>
 
@@ -1342,7 +1569,7 @@
 
                         <span>
 
-                            Verify the signed consent document.
+                            {{ $trConsent('Verify the signed consent document.') }}
 
                         </span>
 
@@ -1354,8 +1581,7 @@
 
                         <span>
 
-                            Select the matching approved
-                            consent version.
+                            {{ $trConsent("Select the matching approved consent version.") }}
 
                         </span>
 
@@ -1367,7 +1593,7 @@
 
                         <span>
 
-                            Record the actual signing date and time.
+                            {{ $trConsent('Record the actual signing date and time.') }}
 
                         </span>
 
@@ -1379,8 +1605,7 @@
 
                         <span>
 
-                            Confirm the recorded information
-                            matches the signed document.
+                            {{ $trConsent("Confirm the recorded information matches the signed document.") }}
 
                         </span>
 
@@ -1394,17 +1619,15 @@
 
                         <i class="bi bi-shield-lock me-1"></i>
 
-                        Patient Privacy
+                        {{ $trConsent('Patient Privacy') }}
 
                     </h2>
 
                     <p>
 
-                        Consent documents contain confidential
-                        patient information.
+                        {{ $trConsent("Consent documents contain confidential patient information.") }}
 
-                        Access and handling must follow the approved
-                        study protocol and authorization requirements.
+                        {{ $trConsent("Access and handling must follow the approved study protocol and authorization requirements.") }}
 
                     </p>
 
@@ -1420,8 +1643,7 @@
 
             <i class="bi bi-lock me-1"></i>
 
-            Your account can view consent records but is not
-            authorized to record or withdraw patient consent.
+            {{ $trConsent("Your account can view consent records but is not authorized to record or withdraw patient consent.") }}
 
         </div>
 
@@ -1444,12 +1666,11 @@
 
                 <div>
 
-                    <h2>Consent History</h2>
+                    <h2>{{ $trConsent('Consent History') }}</h2>
 
                     <p class="small text-secondary mb-0">
 
-                        Review recorded consent versions,
-                        documents and withdrawal details.
+                        {{ $trConsent("Review recorded consent versions, documents and withdrawal details.") }}
 
                     </p>
 
@@ -1459,7 +1680,7 @@
 
             <span class="small text-secondary fw-semibold">
 
-                {{ $consents->count() }} Records on This Page
+                {{ $consents->count() }} {{ $trConsent('Records on This Page') }}
 
             </span>
 
@@ -1479,7 +1700,7 @@
 
                                 $recordStatus = 'withdrawn';
 
-                                $recordLabel = 'Withdrawn';
+                                $recordLabel = $trConsent('Withdrawn');
 
                             } elseif ($record->signed_at) {
 
@@ -1487,13 +1708,13 @@
 
                                     $recordStatus = 'signed';
 
-                                    $recordLabel = 'Current — Not Withdrawn';
+                                    $recordLabel = $trConsent('Current — Not Withdrawn');
 
                                 } else {
 
                                     $recordStatus = 'earlier';
 
-                                    $recordLabel = 'Earlier Consent Record';
+                                    $recordLabel = $trConsent('Earlier Consent Record');
 
                                 }
 
@@ -1501,7 +1722,7 @@
 
                                 $recordStatus = 'pending';
 
-                                $recordLabel = 'Signed Date Not Recorded';
+                                $recordLabel = $trConsent('Signed Date Not Recorded');
 
                             }
 
@@ -1520,14 +1741,14 @@
                                         <i class="bi bi-file-earmark-text me-1"></i>
 
                                         {{ $record->consentVersion?->version_code
-                                            ?? 'Unknown version' }}
+                                            ?? $trConsent('Unknown version') }}
 
                                     </h3>
 
                                     <div class="small text-secondary">
 
                                         {{ $record->consentVersion?->title
-                                            ?? 'Title not recorded' }}
+                                            ?? $trConsent('Title not recorded') }}
 
                                     </div>
 
@@ -1551,14 +1772,14 @@
 
                                         <i class="bi bi-calendar-event me-1"></i>
 
-                                        Signed Date &amp; Time
+                                        {{ $trConsent('Signed Date & Time') }}
 
                                     </div>
 
                                     <div class="consent-detail-value">
 
                                         {{ $record->signed_at?->format('d M Y, h:i A')
-                                            ?? 'Not recorded' }}
+                                            ?? $trConsent('Not recorded') }}
 
                                     </div>
 
@@ -1570,14 +1791,14 @@
 
                                         <i class="bi bi-person me-1"></i>
 
-                                        Recorded By
+                                        {{ $trConsent('Recorded By') }}
 
                                     </div>
 
                                     <div class="consent-detail-value">
 
                                         {{ $record->recordedBy?->name
-                                            ?? 'User unavailable' }}
+                                            ?? $trConsent('User unavailable') }}
 
                                     </div>
 
@@ -1593,7 +1814,7 @@
 
                                     <div class="consent-detail-label">
 
-                                        Additional Consent Notes
+                                        {{ $trConsent('Additional Consent Notes') }}
 
                                     </div>
 
@@ -1621,7 +1842,7 @@
 
                                         <i class="bi bi-x-circle me-1"></i>
 
-                                        Consent Withdrawal Record
+                                        {{ $trConsent('Consent Withdrawal Record') }}
 
                                     </h4>
 
@@ -1631,7 +1852,7 @@
 
                                             <div class="consent-detail-label">
 
-                                                Withdrawal Date &amp; Time
+                                                {{ $trConsent('Withdrawal Date & Time') }}
 
                                             </div>
 
@@ -1647,14 +1868,14 @@
 
                                             <div class="consent-detail-label">
 
-                                                Recorded By
+                                                {{ $trConsent('Recorded By') }}
 
                                             </div>
 
                                             <div class="consent-detail-value">
 
                                                 {{ $record->withdrawnBy?->name
-                                                    ?? 'User unavailable' }}
+                                                    ?? $trConsent('User unavailable') }}
 
                                             </div>
 
@@ -1666,11 +1887,11 @@
 
                                         <div class="consent-detail-label">
 
-                                            Withdrawal Reason
+                                            {{ $trConsent('Withdrawal Reason') }}
 
                                         </div>
 
-                                        <div class="consent-notes">{{ $record->withdrawal_reason ?? 'Not recorded' }}</div>
+                                        <div class="consent-notes">{{ $record->withdrawal_reason ?? $trConsent('Not recorded') }}</div>
 
                                     </div>
 
@@ -1690,25 +1911,23 @@
 
                                                 <i class="bi bi-exclamation-triangle me-1"></i>
 
-                                                Record Consent Withdrawal
+                                                {{ $trConsent('Record Consent Withdrawal') }}
 
                                             </h4>
 
                                             <p class="consent-withdrawal-description">
 
-                                                Use this form to document withdrawal
-                                                of the patient's current consent.
+                                                {{ $trConsent("Use this form to document withdrawal of the patient's current consent.") }}
 
-                                                Record the actual withdrawal date
-                                                and documented reason, following
-                                                the approved study protocol.
+                                                {{ $trConsent("Record the actual withdrawal date and documented reason, following the approved study protocol.") }}
 
                                             </p>
 
                                             <form
                                                 method="POST"
                                                 action="{{ route('patients.consents.withdraw', [$patient, $record]) }}"
-                                                onsubmit="return confirm('Record withdrawal of this patient’s consent?');"
+                                                data-confirm-message="{{ $trConsent('Record withdrawal of this patient’s consent?') }}"
+                                                onsubmit="return confirm(this.dataset.confirmMessage);"
                                             >
 
                                                 @csrf
@@ -1723,7 +1942,7 @@
                                                             class="form-label"
                                                         >
 
-                                                            Withdrawal Date and Time
+                                                            {{ $trConsent('Withdrawal Date and Time') }}
 
                                                             <span class="text-danger">*</span>
 
@@ -1750,7 +1969,7 @@
 
                                                         <div class="form-text">
 
-                                                            Timezone:
+                                                            {{ $trConsent('Timezone:') }}
 
                                                             {{ config('app.timezone') }}
 
@@ -1765,7 +1984,7 @@
                                                             class="form-label"
                                                         >
 
-                                                            Withdrawal Reason
+                                                            {{ $trConsent('Withdrawal Reason') }}
 
                                                             <span class="text-danger">*</span>
 
@@ -1777,7 +1996,7 @@
                                                             rows="3"
                                                             maxlength="10000"
                                                             class="form-control @error('withdrawal_reason') is-invalid @enderror"
-                                                            placeholder="Enter the documented withdrawal reason"
+                                                            placeholder="{{ $trConsent('Enter the documented withdrawal reason') }}"
                                                             required
                                                         >{{ old('withdrawal_reason') }}</textarea>
 
@@ -1804,7 +2023,7 @@
 
                                                         <i class="bi bi-x-circle me-1"></i>
 
-                                                        Record Withdrawal
+                                                        {{ $trConsent('Record Withdrawal') }}
 
                                                     </button>
 
@@ -1836,12 +2055,11 @@
 
                     </div>
 
-                    <h3>No Consent Records</h3>
+                    <h3>{{ $trConsent('No Consent Records') }}</h3>
 
                     <p>
 
-                        No patient consent records
-                        have been entered yet.
+                        {{ $trConsent("No patient consent records have been entered yet.") }}
 
                     </p>
 
@@ -1854,7 +2072,7 @@
 
                             <i class="bi bi-plus-circle me-1"></i>
 
-                            Record First Consent
+                            {{ $trConsent('Record First Consent') }}
 
                         </a>
 
@@ -1886,10 +2104,13 @@
 
         <i class="bi bi-shield-lock me-1"></i>
 
-        Confidential consent documentation — authorized access only.
+        {{ $trConsent('Confidential consent documentation — authorized access only.') }}
 
     </div>
 
 </div>
+@endcanS
+
+@endcan
 
 @endsection

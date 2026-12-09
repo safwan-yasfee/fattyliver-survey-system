@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Patient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -12,6 +13,8 @@ class ElastographyResultController extends Controller
 {
     public function edit(Patient $patient, int $visit): View
     {
+        Gate::authorize('view-patient-records');
+
         $studyVisit = $patient->visits()
             ->with('elastographyResult')
             ->findOrFail($visit);
@@ -67,6 +70,9 @@ class ElastographyResultController extends Controller
         Patient $patient,
         int $visit
     ): RedirectResponse {
+        Gate::authorize('view-patient-records');
+        Gate::authorize('manage-imaging-results');
+
         $studyVisit = $patient->visits()
             ->with('elastographyResult')
             ->findOrFail($visit);
@@ -126,7 +132,7 @@ class ElastographyResultController extends Controller
                 $patient,
                 $studyVisit,
             ])
-            ->with('success', 'Elastography results saved successfully.');
+            ->with('success', __('clinical_messages.elastography_saved'));
     }
 
     private function describeChange(

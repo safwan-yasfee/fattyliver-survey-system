@@ -8,6 +8,7 @@ use App\Services\ClinicalCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -23,6 +24,8 @@ class InterfaceController extends Controller
 
     public function clinical(Request $request): View
     {
+        Gate::authorize('view-patient-records');
+
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'risk' => [
@@ -134,6 +137,9 @@ class InterfaceController extends Controller
         Request $request,
         Patient $patient
     ): View {
+
+        Gate::authorize('view-patient-records');
+
         $patient->load([
             'visits.vitals',
             'visits.labResults.labTest',
@@ -204,7 +210,7 @@ class InterfaceController extends Controller
                 $visit === null => 'Not scheduled',
 
                 strtolower((string) $visit->attendance_status)
-                    === 'missed' => 'Missed',
+                === 'missed' => 'Missed',
 
                 $visit->visited_at !== null => 'Completed',
 
@@ -263,9 +269,9 @@ class InterfaceController extends Controller
     private function latestAttended(Collection $visits): ?Visit
     {
         return $visits
-            ->filter(fn ($visit) => $visit->visited_at !== null)
+            ->filter(fn($visit) => $visit->visited_at !== null)
             ->sortByDesc(
-                fn ($visit) => $visit->visited_at->getTimestamp()
+                fn($visit) => $visit->visited_at->getTimestamp()
             )
             ->first();
     }
@@ -286,9 +292,9 @@ class InterfaceController extends Controller
     private function latestStage(Collection $visits): ?string
     {
         $attended = $visits
-            ->filter(fn ($visit) => $visit->visited_at !== null)
+            ->filter(fn($visit) => $visit->visited_at !== null)
             ->sortByDesc(
-                fn ($visit) => $visit->visited_at->getTimestamp()
+                fn($visit) => $visit->visited_at->getTimestamp()
             );
 
         foreach ($attended as $visit) {
@@ -331,16 +337,37 @@ class InterfaceController extends Controller
 
     public function research(): RedirectResponse
     {
-        return redirect()->route('dashboard.research');
+        Gate::authorize('view-patient-records');
+
+        return redirect()
+            ->route('dashboard.research');
     }
 
-    public function csv()
-    {
-        abort(503, 'New research export integration is pending.');
+    public function csv(
+        Request $request
+    ): RedirectResponse {
+
+        Gate::authorize('view-patient-records');
+        Gate::authorize('export-study-records');
+
+        return redirect()->route(
+            'dashboard.research.patients.export-detailed',
+            $request->only([
+                'search',
+                'eligibility',
+                'consent',
+            ])
+        );
     }
 
     public function pdf()
     {
-        abort(503, 'New research report integration is pending.');
+        Gate::authorize('view-patient-records');
+        Gate::authorize('export-study-records');
+
+        abort(
+            503,
+            'New research report integration is pending.'
+        );
     }
 }

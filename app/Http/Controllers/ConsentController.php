@@ -100,7 +100,7 @@ class ConsentController extends Controller
             ) {
                 throw ValidationException::withMessages([
                     'consent_version_id' =>
-                        'Select an active version effective on the signing date.',
+                        __('consent_messages.active_version_required'),
                 ]);
             }
 
@@ -115,7 +115,7 @@ class ConsentController extends Controller
                 ) {
                     throw ValidationException::withMessages([
                         'signed_at' =>
-                            'A new consent cannot precede the latest recorded signing date.',
+                            __('consent_messages.invalid_signing_date'),
                     ]);
                 }
 
@@ -125,7 +125,7 @@ class ConsentController extends Controller
                 ) {
                     throw ValidationException::withMessages([
                         'signed_at' =>
-                            'New consent must be signed after the recorded withdrawal.',
+                            __('consent_messages.consent_after_withdrawal'),
                     ]);
                 }
 
@@ -135,7 +135,7 @@ class ConsentController extends Controller
                 ) {
                     throw ValidationException::withMessages([
                         'consent_version_id' =>
-                            'The latest consent already uses this version and has not been withdrawn.',
+                            __('consent_messages.duplicate_consent_version'),
                     ]);
                 }
             }
@@ -152,7 +152,7 @@ class ConsentController extends Controller
 
         return redirect()
             ->route('patients.consents.index', $patient)
-            ->with('success', 'Patient consent recorded successfully.');
+            ->with('success', __('consent_messages.consent_recorded'));
     }
 
     public function withdraw(
@@ -199,14 +199,14 @@ class ConsentController extends Controller
             ) {
                 throw ValidationException::withMessages([
                     'consent' =>
-                        'Only the latest signed, unwithdrawn consent can be withdrawn here.',
+                        __('consent_messages.latest_consent_required'),
                 ]);
             }
 
             if ($withdrawnAt->lt($record->signed_at)) {
                 throw ValidationException::withMessages([
                     'withdrawn_at' =>
-                        'Withdrawal cannot precede the signing date.',
+                        __('consent_messages.invalid_withdrawal_date'),
                 ]);
             }
 
@@ -218,6 +218,6 @@ class ConsentController extends Controller
 
         return redirect()
             ->route('patients.consents.index', $patient)
-            ->with('success', 'Consent withdrawal recorded successfully.');
+            ->with('success', __('consent_messages.consent_withdrawn'));
     }
 }

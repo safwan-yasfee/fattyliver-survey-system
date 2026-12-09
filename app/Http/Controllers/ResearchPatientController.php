@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use App\Support\StudyAudit;
 use App\Models\Patient;
 use App\Services\ResearchVisitExport;
 use App\Services\VisitCalculations;
@@ -20,6 +20,8 @@ class ResearchPatientController extends Controller
 
         $filters = $this->validatedFilters($request);
 
+
+
         $patients = $this->filteredPatients($filters)
             ->orderByDesc('patient_id')
             ->paginate(15)
@@ -36,8 +38,13 @@ class ResearchPatientController extends Controller
     public function export(Request $request): StreamedResponse
     {
         Gate::authorize('view-patient-records');
+        Gate::authorize('export-study-records');
 
         $filters = $this->validatedFilters($request);
+        StudyAudit::activity(
+            'export_research_csv',
+            'ResearchPatient'
+        );
 
         return response()->streamDownload(
             function () use ($filters): void {
@@ -216,10 +223,17 @@ class ResearchPatientController extends Controller
     public function exportDetailed(
         Request $request
     ): StreamedResponse {
+
         Gate::authorize('view-patient-records');
+        Gate::authorize('export-study-records');
 
         $filters = $this->validatedFilters($request);
         $exportedAt = now()->toIso8601String();
+
+        StudyAudit::activity(
+            'export_research_detailed_csv',
+            'ResearchVisit'
+        );
 
         return response()->streamDownload(
             function () use ($filters, $exportedAt): void {

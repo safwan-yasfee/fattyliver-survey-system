@@ -64,7 +64,7 @@ class ConsentVersionController extends Controller
         ) {
             throw ValidationException::withMessages([
                 'effective_date' =>
-                    'A version with a future effective date must remain inactive.',
+                    __('consent_messages.future_version_inactive'),
             ]);
         }
 
@@ -72,7 +72,10 @@ class ConsentVersionController extends Controller
 
         return redirect()
             ->route('admin.consent-versions.index')
-            ->with('success', 'Consent version created successfully.');
+            ->with(
+                'success',
+                __('consent_messages.version_created')
+            );
     }
 
     public function availability(
@@ -98,7 +101,7 @@ class ConsentVersionController extends Controller
         ) {
             throw ValidationException::withMessages([
                 'version' =>
-                    'Activation requires a version code, title and an effective date that has arrived.',
+                    __('consent_messages.activation_requirements'),
             ]);
         }
 
@@ -108,8 +111,8 @@ class ConsentVersionController extends Controller
         return back()->with(
             'success',
             $active
-                ? 'Consent version activated.'
-                : 'Consent version deactivated.'
+                ? __('consent_messages.version_activated')
+                : __('consent_messages.version_deactivated')
         );
     }
 }

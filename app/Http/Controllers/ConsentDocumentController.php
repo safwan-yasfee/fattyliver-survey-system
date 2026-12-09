@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use App\Support\StudyAudit;
 use App\Models\Patient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +18,7 @@ class ConsentDocumentController extends Controller
         Patient $patient,
         int $consent
     ): RedirectResponse {
+        Gate::authorize('view-patient-records');
         Gate::authorize('record-patient-consent');
 
         // The consent must belong to the patient in the URL.
@@ -26,7 +27,7 @@ class ConsentDocumentController extends Controller
         abort_unless(
             $record->signed_at !== null,
             422,
-            'Record the signed consent details before uploading its document.'
+            __('consent_messages.signed_consent_required')
         );
 
         $request->validate([
@@ -49,10 +50,10 @@ class ConsentDocumentController extends Controller
 
         $mimeType = $file->getMimeType();
 
-        if (! isset($allowedTypes[$mimeType])) {
+        if (!isset($allowedTypes[$mimeType])) {
             return back()->withErrors([
                 'signed_document' =>
-                    'Upload a PDF, JPEG or PNG document.',
+                    __('consent_messages.invalid_document_type'),
             ]);
         }
 
@@ -60,7 +61,7 @@ class ConsentDocumentController extends Controller
 
         if ($checksum === false) {
             return back()->withErrors([
-                'signed_document' => 'Unable to read the uploaded document.',
+                'signed_document' => __('consent_messages.document_read_failed'),
             ]);
         }
 
@@ -95,19 +96,11 @@ class ConsentDocumentController extends Controller
                 'consent_documents'
             );
 
-            if (! is_string($path) || $path === '') {
+            if (!is_string($path) || $path === '') {
                 throw new \RuntimeException('Document storage failed.');
             }
 
-            DB::transaction(function () use (
-                $record,
-                $request,
-                $path,
-                $originalName,
-                $mimeType,
-                $file,
-                $checksum
-            ): void {
+            DB::transaction(function () use ($record, $request, $path, $originalName, $mimeType, $file, $checksum): void {
                 $document = $record->documents()->make();
 
                 $document->storage_path = $path;
@@ -133,13 +126,13 @@ class ConsentDocumentController extends Controller
 
             return back()->withErrors([
                 'signed_document' =>
-                    'The document could not be saved. Please try again.',
+                    __('consent_messages.document_save_failed'),
             ]);
         }
 
         return redirect()
             ->route('patients.consents.index', $patient)
-            ->with('success', 'Signed consent document uploaded successfully.');
+            ->with('success', __('consent_messages.document_uploaded'));
     }
 
     public function download(
@@ -148,6 +141,7 @@ class ConsentDocumentController extends Controller
         int $document
     ): StreamedResponse {
         Gate::authorize('view-patient-records');
+        Gate::authorize('export-study-records');
 
         // Scope both records to prevent cross-patient access.
         $record = $patient->consents()->findOrFail($consent);
@@ -178,7 +172,7 @@ class ConsentDocumentController extends Controller
         abort_unless(
             $disk->exists($fileRecord->storage_path),
             404,
-            'Document not found.'
+            __('consent_messages.document_not_found')
         );
 
         // Use a safe download name rather than the uploaded filename.
@@ -186,6 +180,11 @@ class ConsentDocumentController extends Controller
             . $fileRecord->id
             . '.'
             . $allowedTypes[$fileRecord->mime_type];
+
+        StudyAudit::record(
+            'download_consent_document',
+            $fileRecord
+        );
 
         return $disk->download(
             $fileRecord->storage_path,

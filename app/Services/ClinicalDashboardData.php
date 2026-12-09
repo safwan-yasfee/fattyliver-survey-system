@@ -29,6 +29,26 @@ class ClinicalDashboardData
         $search = trim($filters['patient_search'] ?? '');
         $sort = $filters['patient_sort'] ?? 'patient_id';
         $direction = $filters['patient_direction'] ?? 'desc';
+        /*
+|--------------------------------------------------------------------------
+| Reusable dashboard date boundaries
+|--------------------------------------------------------------------------
+*/
+
+        $dashboardDate = today();
+
+        $todayDate = $dashboardDate->toDateString();
+
+        $monthStart = $dashboardDate
+            ->copy()
+            ->startOfMonth()
+            ->toDateString();
+
+        $nextMonthStart = $dashboardDate
+            ->copy()
+            ->startOfMonth()
+            ->addMonth()
+            ->toDateString();
 
         $role = strtolower(
             trim((string) $request->user()->role?->name)
@@ -49,7 +69,7 @@ class ClinicalDashboardData
         $pendingVisits = (clone $visits)
             ->whereNull('visited_at')
             ->whereNotNull('due_date')
-            ->whereDate('due_date', '<=', today()->toDateString());
+            ->where('due_date', '<=', $todayDate);
 
         $riskAvailable = Schema::hasColumn('patients', 'risk_level');
 
@@ -58,10 +78,16 @@ class ClinicalDashboardData
 
             // Actual assessment dates, not scheduling or data-entry dates.
             'visits_this_month' => (clone $visits)
-                ->whereBetween('assessment_date', [
-                    today()->startOfMonth()->toDateString(),
-                    today()->endOfMonth()->toDateString(),
-                ])
+                ->where(
+                    'assessment_date',
+                    '>=',
+                    $monthStart
+                )
+                ->where(
+                    'assessment_date',
+                    '<',
+                    $nextMonthStart
+                )
                 ->count(),
 
             // Only a recorded "high" classification is counted.
@@ -91,7 +117,7 @@ class ClinicalDashboardData
             ->orderBy($sort, $direction)
             ->when(
                 $sort !== 'patient_id',
-                fn ($query) => $query->orderByDesc('patient_id')
+                fn($query) => $query->orderByDesc('patient_id')
             )
             ->paginate(8, ['*'], 'patients_page')
             ->withQueryString();
@@ -120,7 +146,7 @@ class ClinicalDashboardData
         ) {
             $age = ClinicalCalculator::age(
                 $patient->date_of_birth?->format('Y-m-d'),
-                today()->toDateString()
+                $todayDate
             );
 
             $ageGroup = match (true) {
@@ -136,7 +162,7 @@ class ClinicalDashboardData
             $ageGroups[$ageGroup]++;
 
             $gender = match (
-                strtolower(trim((string) $patient->sex))
+            strtolower(trim((string) $patient->sex))
             ) {
                 'male' => 'Male',
                 'female' => 'Female',
@@ -191,7 +217,7 @@ class ClinicalDashboardData
             $charts['fibrosis'] = [
                 'labels' => $stages,
                 'values' => array_map(
-                    fn ($stage) => (int) ($fibrosisCounts[$stage] ?? 0),
+                    fn($stage) => (int) ($fibrosisCounts[$stage] ?? 0),
                     $stages
                 ),
             ];
@@ -231,7 +257,7 @@ class ClinicalDashboardData
                 ->groupBy('visits.time_point', 'tests.test_code')
                 ->get()
                 ->keyBy(
-                    fn ($row) => $row->time_point
+                    fn($row) => $row->time_point
                         . ':'
                         . strtoupper($row->test_code)
                 );
@@ -263,18 +289,54 @@ class ClinicalDashboardData
             }
         }
 
-        $staffSummary = $role === 'admin'
-            ? [
-                'active' => User::where('status', 'active')
-                    ->where('is_active', true)
-                    ->count(),
+        /*
+|--------------------------------------------------------------------------
+| Optimized staff administration statistics
+|--------------------------------------------------------------------------
+*/
 
-                'awaiting_approval' => User::where('status', 'pending')
-                    ->whereNotNull('password_set_at')
-                    ->count(),
-            ]
-            : null;
+        $staffSummary = null;
 
+        if ($role === 'admin') {
+
+            $staffCounts = User::query()
+
+                ->selectRaw(
+                    'COUNT(
+                CASE
+                    WHEN status = ?
+                    AND is_active = ?
+                    THEN 1
+                END
+            ) AS active_count',
+                    ['active', 1]
+                )
+
+                ->selectRaw(
+                    'COUNT(
+                CASE
+                    WHEN status = ?
+                    AND password_set_at IS NOT NULL
+                    THEN 1
+                END
+            ) AS pending_count',
+                    ['pending']
+                )
+
+                ->first();
+
+            $staffSummary = [
+
+                'active' => (int) (
+                    $staffCounts?->active_count ?? 0
+                ),
+
+                'awaiting_approval' => (int) (
+                    $staffCounts?->pending_count ?? 0
+                ),
+
+            ];
+        }
         $openAlertCount = DB::table('clinical_alerts')
             ->where('status', 'open')
             ->whereIn('visit_id', (clone $visits)->select('visit_id'))

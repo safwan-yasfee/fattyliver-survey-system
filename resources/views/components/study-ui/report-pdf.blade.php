@@ -1,4 +1,7 @@
 
+@can('view-patient-records')
+@can('export-study-records')
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -573,3 +576,5 @@
 
 </body>
 </html>
+@endcan
+@endcan

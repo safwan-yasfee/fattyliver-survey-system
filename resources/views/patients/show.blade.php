@@ -1,4 +1,5 @@
 @extends('layouts.patients')
+
 @section('title', 'Patient Profile')
 
 @push('styles')
@@ -394,14 +395,20 @@
         ];
 
         $availableTimePoints = collect($timePoints)
-            ->reject(fn($label, $key) => $visits->has($key));
+            ->reject(fn ($label, $key) => $visits->has($key));
 
         $currentAge = \App\Services\ClinicalCalculator::age(
             $patient->date_of_birth?->format('Y-m-d'),
             today()->toDateString()
         );
 
-        $canEdit = auth()->user()->can('manage-patient-records');
+       $viewer = auth()->user();
+
+$canView = $viewer?->can('view-patient-records') ?? false;
+
+$canEdit = $viewer?->can('manage-patient-records') ?? false;
+
+$canSchedule = $viewer?->can('schedule-visits') ?? false;
 
         $profileFields = [
             'Patient ID' => $patient->patient_id,
@@ -409,7 +416,8 @@
             'Study Code' => $patient->study_code,
             'Date of Birth' => $patient->date_of_birth?->format('d M Y'),
             'Age Today' => $currentAge !== null
-                ? $currentAge . ' years' : null,
+                ? $currentAge . ' years'
+                : null,
             'Sex' => $patient->sex,
             'Phone' => $patient->phone,
             'Residence' => $patient->residence_type,
@@ -420,39 +428,59 @@
             'Registered On' => $patient->created_at?->format('d M Y'),
         ];
 
+        /*
+        |--------------------------------------------------------------------------
+        | Patient-level record modules
+        |--------------------------------------------------------------------------
+        */
+
         $patientLinks = [
+
             'patients.medical-history.edit' => [
                 'label' => 'Medical History',
                 'icon' => 'clipboard2-pulse',
-                'description' => 'Medical conditions and clinical background.',
+                'description' =>
+                    'Medical conditions and clinical background.',
             ],
 
             'patients.history' => [
                 'label' => 'Full Patient History',
                 'icon' => 'clock-history',
-                'description' => 'Review previous records and assessments.',
+                'description' =>
+                    'Review previous records and assessments.',
             ],
 
             'patients.lifestyle.edit' => [
                 'label' => 'Lifestyle & Diet',
                 'icon' => 'heart-pulse',
-                'description' => 'Lifestyle habits, dietary information and activity.',
+                'description' =>
+                    'Lifestyle habits, dietary information and activity.',
             ],
 
             'patients.eligibility.edit' => [
                 'label' => 'Eligibility Review',
                 'icon' => 'clipboard2-check',
-                'description' => 'Review study inclusion and exclusion criteria.',
+                'description' =>
+                    'Review study inclusion and exclusion criteria.',
             ],
 
             'patients.consents.index' => [
                 'label' => 'Patient Consent',
                 'icon' => 'file-earmark-check',
-                'description' => 'Manage consent documents and status.',
+                'description' =>
+                    'Manage consent documents and status.',
             ],
+
         ];
 
+        /*
+        |--------------------------------------------------------------------------
+        | Individual visit modules
+        |--------------------------------------------------------------------------
+        */
+
         $visitLinks = [
+
             'patients.visits.vitals.edit' => [
                 'label' => 'Vitals & Measurements',
                 'icon' => 'heart-pulse',
@@ -497,272 +525,422 @@
                 'label' => 'Doctor Suggestion',
                 'icon' => 'chat-square-text',
             ],
+
         ];
 
+        /*
+        |--------------------------------------------------------------------------
+        | Original research visit status
+        |--------------------------------------------------------------------------
+        */
+
         $visitStatus = function ($visit) {
+
             if (!$visit) {
+
                 return [
                     'label' => 'Unscheduled',
                     'class' => 'unscheduled',
                 ];
+
             }
 
             if ($visit->visited_at) {
+
                 return [
                     'label' => 'Completed',
                     'class' => 'completed',
                 ];
+
             }
 
-            if (strtolower((string) $visit->attendance_status) === 'missed') {
+            if (
+                strtolower(
+                    (string) $visit->attendance_status
+                ) === 'missed'
+            ) {
+
                 return [
                     'label' => 'Missed',
                     'class' => 'missed',
                 ];
+
             }
 
-            if ($visit->due_date && $visit->due_date->lt(today())) {
+            if (
+                $visit->due_date &&
+                $visit->due_date->lt(today())
+            ) {
+
                 return [
                     'label' => 'Overdue',
                     'class' => 'overdue',
                 ];
+
             }
 
             return [
                 'label' => 'Scheduled',
                 'class' => 'scheduled',
             ];
+
         };
 
         $completedVisits = collect($timePoints)
             ->filter(
-                fn($label, $key) =>
+                fn ($label, $key) =>
                     $visits->get($key)?->visited_at !== null
-            )->count();
+            )
+            ->count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Patient summary cards
+        |--------------------------------------------------------------------------
+        */
 
         $summaryCards = [
+
             [
                 'label' => 'Patient Age',
+
                 'value' => $currentAge !== null
-                    ? $currentAge . ' years' : 'Not recorded',
+                    ? $currentAge . ' years'
+                    : 'Not recorded',
+
                 'icon' => 'person-vcard',
             ],
+
             [
                 'label' => 'Sex',
-                'value' => $patient->sex ?? 'Not recorded',
+
+                'value' => $patient->sex
+                    ?? 'Not recorded',
+
                 'icon' => 'person',
             ],
+
             [
                 'label' => 'Completed Visits',
+
                 'value' => $completedVisits . ' / 4',
+
                 'icon' => 'calendar2-check',
             ],
+
             [
                 'label' => 'Mobile Number',
-                'value' => $patient->phone ?? 'Not recorded',
+
+                'value' => $patient->phone
+                    ?? 'Not recorded',
+
                 'icon' => 'telephone',
             ],
+
         ];
+
     @endphp
+
 
     <div class="profile-page">
 
         {{-- Page Heading --}}
+
         <header class="profile-page-heading">
+
             <div>
+
                 <p class="profile-eyebrow">
+
                     CLINICAL WORKSPACE / PATIENT RECORD
+
                 </p>
 
                 <h1>Patient Profile</h1>
 
                 <p class="text-secondary mb-0">
+
                     Review and manage patient information and study visits.
+
                 </p>
+
             </div>
 
             <div class="d-flex flex-wrap gap-2 no-print">
 
                 @if ($canEdit)
-                    <a href="{{ route('patients.edit', $patient) }}" class="btn btn-primary">
+
+                    <a href="{{ route('patients.edit', $patient) }}"
+                       class="btn btn-primary">
+
                         <i class="bi bi-pencil-square me-1"></i>
+
                         Edit Patient
+
                     </a>
+
                 @endif
 
-                <a href="{{ route('patients.index') }}" class="btn btn-outline-secondary">
+                <a href="{{ route('patients.index') }}"
+                   class="btn btn-outline-secondary">
+
                     <i class="bi bi-arrow-left me-1"></i>
+
                     Patient List
+
                 </a>
+
             </div>
+
         </header>
 
+
         {{-- Patient Identity Banner --}}
+
         <section class="profile-banner">
 
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3">
 
                 <div class="d-flex align-items-center gap-3">
 
                     <div class="profile-avatar">
-                        {{ mb_strtoupper(mb_substr($patient->full_name, 0, 1)) }}
+
+                        {{ mb_strtoupper(
+                            mb_substr($patient->full_name, 0, 1)
+                        ) }}
+
                     </div>
 
                     <div>
+
                         <h2 class="profile-name">
+
                             {{ $patient->full_name }}
+
                         </h2>
 
                         <div class="profile-code">
+
                             Study Code: {{ $patient->study_code }}
+
                         </div>
 
                         <div class="profile-code mt-1">
+
                             Patient ID: #{{ $patient->patient_id }}
+
                         </div>
+
                     </div>
+
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center gap-2">
 
                     <span class="profile-active">
+
                         <i class="bi bi-check-circle me-1"></i>
+
                         Active Patient
+
                     </span>
 
                     @can('view-patient-records')
 
-                        <a href="{{ route('study-ui.scores', $patient) }}" class="btn btn-light no-print">
+                        <a href="{{ route('study-ui.scores', $patient) }}"
+                           class="btn btn-light no-print">
+
                             <i class="bi bi-activity me-1"></i>
+
                             Liver Score Panel
+
                         </a>
 
-                        <a href="{{ route('study-ui.report', $patient) }}" class="btn btn-light no-print">
+                        <a href="{{ route('study-ui.report', $patient) }}"
+                           class="btn btn-light no-print">
+
                             <i class="bi bi-file-earmark-medical me-1"></i>
+
                             Patient Report
+
                         </a>
 
                     @endcan
 
                 </div>
+
             </div>
+
         </section>
 
+
         {{-- Patient Summary Cards --}}
+
         <div class="row g-3 mb-4">
 
             @foreach ($summaryCards as $summary)
+
                 <div class="col-sm-6 col-xl-3">
+
                     <section class="profile-summary-card">
 
                         <div class="profile-summary-icon">
+
                             <i class="bi bi-{{ $summary['icon'] }}"></i>
+
                         </div>
 
                         <p class="profile-summary-label">
+
                             {{ $summary['label'] }}
+
                         </p>
 
                         <p class="profile-summary-value">
+
                             {{ $summary['value'] }}
+
                         </p>
 
                     </section>
+
                 </div>
+
             @endforeach
 
         </div>
 
+
         {{-- Patient Information --}}
+
         <section class="profile-card">
 
             <h2 class="profile-card-title">
+
                 <i class="bi bi-person-vcard"></i>
+
                 Patient Information
+
             </h2>
 
             <p class="profile-card-description">
+
                 Registered demographic and contact information.
+
             </p>
 
             <div class="row g-3">
 
                 @foreach ($profileFields as $label => $value)
 
-                    <div class="{{ $label === 'Address' ? 'col-12' : 'col-sm-6 col-xl-4' }}">
+                    <div class="{{ $label === 'Address'
+                        ? 'col-12'
+                        : 'col-sm-6 col-xl-4' }}">
 
                         <div class="profile-field">
 
                             <div class="profile-field-label">
+
                                 {{ $label }}
+
                             </div>
 
-                            <div class="profile-field-value">{{ $value !== null && $value !== '' ? $value : 'Not recorded' }}
-                            </div>
+                            <div class="profile-field-value">{{ $value !== null && $value !== '' ? $value : 'Not recorded' }}</div>
 
                         </div>
+
                     </div>
 
                 @endforeach
 
             </div>
+
         </section>
 
+
         {{-- Patient Record Sections --}}
+
         <section class="profile-card no-print">
 
             <h2 class="profile-card-title">
+
                 <i class="bi bi-grid"></i>
+
                 Patient Record Sections
+
             </h2>
 
             <p class="profile-card-description">
+
                 Select a section to open and manage its information.
+
             </p>
 
             <div class="row g-3">
 
-                @foreach ($patientLinks as $routeName => $module)
+               @foreach ($patientLinks as $routeName => $module)
+
+    @continue(!$canView)
 
                     <div class="col-md-6 col-xl-4">
 
-                        <a href="{{ route($routeName, $patient) }}" class="profile-module">
+                        <a href="{{ route($routeName, $patient) }}"
+                           class="profile-module">
 
                             <span class="profile-module-icon">
+
                                 <i class="bi bi-{{ $module['icon'] }}"></i>
+
                             </span>
 
                             <span class="profile-module-title">
+
                                 {{ $module['label'] }}
+
                             </span>
 
                             <span class="profile-module-description">
+
                                 {{ $module['description'] }}
+
                             </span>
 
                             <span class="profile-module-link">
+
                                 Open Section
+
                                 <i class="bi bi-arrow-right ms-1"></i>
+
                             </span>
 
                         </a>
+
                     </div>
 
                 @endforeach
 
             </div>
+
         </section>
 
+
         {{-- Study Visit Timeline --}}
+
         <section class="profile-card">
 
             <h2 class="profile-card-title">
+
                 <i class="bi bi-calendar2-week"></i>
+
                 Study Visit Timeline
+
             </h2>
 
             <p class="profile-card-description">
+
                 Monitor baseline and follow-up visit progress.
+
             </p>
 
             <div class="row g-3">
@@ -770,96 +948,152 @@
                 @foreach ($timePoints as $key => $label)
 
                     @php
+
                         $studyVisit = $visits->get($key);
+
                         $status = $visitStatus($studyVisit);
+
                     @endphp
 
                     <div class="col-sm-6 col-xl-3">
 
                         <article class="profile-visit {{ $status['class'] }}">
 
-                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div class="d-flex justify-content-between
+                                        align-items-center flex-wrap gap-2">
 
                                 <i class="bi bi-calendar-event profile-visit-icon"></i>
 
                                 <span class="profile-visit-status visit-status-{{ $status['class'] }}">
+
                                     {{ $status['label'] }}
+
                                 </span>
+
                             </div>
 
                             <h3>{{ $label }}</h3>
 
                             <p class="profile-visit-date">
+
                                 Due Date:
-                                {{ $studyVisit?->due_date?->format('d M Y') ?? 'Not scheduled' }}
+
+                                {{ $studyVisit?->due_date?->format('d M Y')
+                                    ?? 'Not scheduled' }}
+
                             </p>
 
                             <p class="profile-visit-date">
+
                                 Completed:
-                                {{ $studyVisit?->visited_at?->format('d M Y') ?? '—' }}
+
+                                {{ $studyVisit?->visited_at?->format('d M Y')
+                                    ?? '—' }}
+
                             </p>
 
                             @if ($studyVisit)
-                                <a href="#visit-{{ $key }}" class="btn btn-outline-primary w-100 mt-2 no-print">
+
+                                <a href="#visit-{{ $key }}"
+                                   class="btn btn-outline-primary w-100 mt-2 no-print">
+
                                     Open Visit
+
                                     <i class="bi bi-arrow-down ms-1"></i>
+
                                 </a>
-                            @else
-                                <a href="#schedule-visit" class="btn btn-outline-secondary w-100 mt-2 no-print">
-                                    Schedule Visit
-                                </a>
-                            @endif
+
+                           @elseif ($canSchedule)
+
+    <a href="#schedule-visit"
+       class="btn btn-outline-secondary w-100 mt-2 no-print">
+
+        Schedule Visit
+
+    </a>
+
+@endif
 
                         </article>
+
                     </div>
 
                 @endforeach
 
             </div>
+
         </section>
 
-        {{-- Schedule New Visit --}}
-        <section class="profile-card no-print" id="schedule-visit">
+
+       {{-- Schedule New Visit --}}
+
+@if ($canSchedule)
+
+<section class="profile-card no-print"
+         id="schedule-visit">
 
             <h2 class="profile-card-title">
+
                 <i class="bi bi-calendar2-plus"></i>
+
                 Schedule New Visit
+
             </h2>
 
             <p class="profile-card-description">
+
                 Assign an available study time point and due date.
+
             </p>
 
             @if ($availableTimePoints->isEmpty())
 
                 <div class="profile-empty">
+
                     <i class="bi bi-check-circle me-1"></i>
+
                     All four study visits have already been scheduled.
+
                 </div>
 
             @else
 
-                <form method="POST" action="{{ route('patients.visits.store', $patient) }}">
+                <form method="POST"
+                      action="{{ route('patients.visits.store', $patient) }}">
 
                     @csrf
 
                     <div class="row g-3 align-items-end">
 
+                        {{-- Study time point --}}
+
                         <div class="col-md-5">
 
-                            <label for="time_point" class="form-label">
+                            <label for="time_point"
+                                   class="form-label">
+
                                 Study Time Point
+
                             </label>
 
-                            <select id="time_point" name="time_point"
-                                class="form-select @error('time_point') is-invalid @enderror" required>
+                            <select id="time_point"
+                                    name="time_point"
+                                    class="form-select @error('time_point') is-invalid @enderror"
+                                    required>
 
-                                <option value="">Select time point</option>
+                                <option value="">
+
+                                    Select time point
+
+                                </option>
 
                                 @foreach ($availableTimePoints as $key => $label)
 
-                                    <option value="{{ $key }}" @selected(old('time_point') === $key)>
+                                    <option value="{{ $key }}"
+                                            @selected(old('time_point') === $key)>
+
                                         {{ $label }}
+
                                     </option>
 
                                 @endforeach
@@ -867,111 +1101,188 @@
                             </select>
 
                             @error('time_point')
+
                                 <div class="invalid-feedback">
+
                                     {{ $message }}
+
                                 </div>
+
                             @enderror
 
                         </div>
+
+
+                        {{-- Due date --}}
 
                         <div class="col-md-4">
 
-                            <label for="due_date" class="form-label">
+                            <label for="due_date"
+                                   class="form-label">
+
                                 Due Date
+
                             </label>
 
-                            <input id="due_date" name="due_date" type="date"
-                                class="form-control @error('due_date') is-invalid @enderror" value="{{ old('due_date') }}"
-                                required>
+                            <input id="due_date"
+                                   name="due_date"
+                                   type="date"
+                                   class="form-control @error('due_date') is-invalid @enderror"
+                                   value="{{ old('due_date') }}"
+                                   required>
 
                             @error('due_date')
+
                                 <div class="invalid-feedback">
+
                                     {{ $message }}
+
                                 </div>
+
                             @enderror
 
                         </div>
 
+
+                        {{-- Schedule visit button --}}
+
                         <div class="col-md-3">
 
-                            <button type="submit" class="btn btn-primary w-100">
+                            <button type="submit"
+                                    class="btn btn-primary w-100">
+
                                 <i class="bi bi-calendar-plus me-1"></i>
+
                                 Schedule Visit
+
                             </button>
 
                         </div>
+
                     </div>
+
                 </form>
 
             @endif
 
         </section>
 
+        @endif
+
+
         {{-- Individual Visit Records --}}
+
         @foreach ($timePoints as $key => $label)
 
             @php
+
                 $studyVisit = $visits->get($key);
+
                 $status = $visitStatus($studyVisit);
+
             @endphp
 
             @if ($studyVisit)
 
-                <section class="profile-card no-print" id="visit-{{ $key }}">
+                <section class="profile-card no-print"
+                         id="visit-{{ $key }}">
+
+                    {{-- Visit heading --}}
 
                     <header class="profile-visit-heading">
 
                         <div>
+
                             <h2 class="profile-card-title mb-1">
+
                                 <i class="bi bi-folder2-open"></i>
+
                                 {{ $label }} — Clinical Records
+
                             </h2>
 
                             <p class="small text-secondary mb-0">
+
                                 Due:
-                                {{ $studyVisit->due_date?->format('d M Y') ?? 'Not recorded' }}
+
+                                {{ $studyVisit->due_date?->format('d M Y')
+                                    ?? 'Not recorded' }}
+
                                 · Visit ID: {{ $studyVisit->visit_id }}
+
                             </p>
+
                         </div>
 
                         <span class="profile-visit-status visit-status-{{ $status['class'] }}">
+
                             {{ $status['label'] }}
+
                         </span>
 
                     </header>
 
+
+                    {{-- Appointment Management --}}
+                    {{-- Correct placement inside the individual visit loop --}}
+
+                    @include('patients.partials.appointment-summary', [
+                        'patient' => $patient,
+                        'studyVisit' => $studyVisit,
+                        'appointmentChanges' => $appointmentChanges,
+                    ])
+
+
+                    {{-- Existing clinical record modules --}}
+
                     <div class="row g-3">
 
-                        @foreach ($visitLinks as $routeName => $module)
+                       @foreach ($visitLinks as $routeName => $module)
+
+    @continue(!$canView)
 
                             <div class="col-md-6 col-xl-4">
 
-                                <a href="{{ route($routeName, [$patient, $studyVisit]) }}" class="profile-visit-action">
+                                <a href="{{ route(
+                                    $routeName,
+                                    [$patient, $studyVisit]
+                                ) }}"
+                                   class="profile-visit-action">
 
                                     <i class="bi bi-{{ $module['icon'] }}"></i>
 
-                                    <span>{{ $module['label'] }}</span>
+                                    <span>
+
+                                        {{ $module['label'] }}
+
+                                    </span>
 
                                     <i class="bi bi-chevron-right action-arrow"></i>
 
                                 </a>
+
                             </div>
 
                         @endforeach
 
+
                         {{-- FAST Score: Baseline and Month 12 --}}
+
                         @if (
-                                in_array(
-                                    $studyVisit->time_point,
-                                    ['baseline', 'month_12'],
-                                    true
-                                )
+                            in_array(
+                                $studyVisit->time_point,
+                                ['baseline', 'month_12'],
+                                true
                             )
+                        )
 
                             <div class="col-md-6 col-xl-4">
 
-                                <a href="{{ route('patients.visits.fast.edit', [$patient, $studyVisit]) }}"
-                                    class="profile-visit-action">
+                                <a href="{{ route(
+                                    'patients.visits.fast.edit',
+                                    [$patient, $studyVisit]
+                                ) }}"
+                                   class="profile-visit-action">
 
                                     <i class="bi bi-calculator"></i>
 
@@ -980,6 +1291,7 @@
                                     <i class="bi bi-chevron-right action-arrow"></i>
 
                                 </a>
+
                             </div>
 
                         @endif
@@ -992,12 +1304,18 @@
 
         @endforeach
 
+
         {{-- Confidentiality Notice --}}
+
         <div class="small text-secondary text-center py-3">
+
             <i class="bi bi-shield-lock me-1"></i>
+
             Confidential patient information — authorized clinical
             and research use only.
+
         </div>
 
     </div>
+
 @endsection

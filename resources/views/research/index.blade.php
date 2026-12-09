@@ -3,6 +3,7 @@
 @section('title', 'Research Dashboard')
 
 @section('content')
+@can('view-patient-records')
     <div class="page-heading">
         <div>
             <p class="eyebrow">Research workspace</p>
@@ -14,20 +15,34 @@
         </div>
 
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('interface.research.csv', $filters) }}"
-               class="btn btn-research">
-                <i class="bi bi-download me-2" aria-hidden="true"></i>
-                Export CSV
-            </a>
 
-            <a href="{{ route('interface.research.pdf', $filters) }}"
-               class="btn btn-outline-secondary"
-               target="_blank"
-               rel="noopener">
-                <i class="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>
-                PDF report
-            </a>
-        </div>
+    @can('export-study-records')
+
+        <a href="{{ route('interface.research.csv', $filters) }}"
+           class="btn btn-research">
+
+            <i class="bi bi-download me-2"
+               aria-hidden="true"></i>
+
+            Export CSV
+
+        </a>
+
+        <a href="{{ route('interface.research.pdf', $filters) }}"
+           class="btn btn-outline-secondary"
+           target="_blank"
+           rel="noopener">
+
+            <i class="bi bi-file-earmark-pdf me-2"
+               aria-hidden="true"></i>
+
+            PDF report
+
+        </a>
+
+    @endcan
+
+</div>
     </div>
 
     <div class="row g-3 mb-4">
@@ -320,8 +335,9 @@
             <span>Patient codes remain sensitive research identifiers.</span>
         </div>
     </section>
+    @endcan
 @endsection
-
+@can('view-patient-records')
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 
@@ -439,3 +455,4 @@
         })();
     </script>
 @endpush
+@endcan

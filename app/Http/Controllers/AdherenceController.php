@@ -5,17 +5,28 @@ namespace App\Http\Controllers;
 use App\Models\Patient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AdherenceController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | View Medication Adherence
+    |--------------------------------------------------------------------------
+    */
+
     public function edit(
         Patient $patient,
         int $visit,
         int $treatment
     ): View {
-        $studyVisit = $patient->visits()->findOrFail($visit);
+
+        Gate::authorize('view-patient-records');
+
+        $studyVisit = $patient->visits()
+            ->findOrFail($visit);
 
         $medication = $studyVisit->treatments()
             ->with('adherence')
@@ -23,7 +34,8 @@ class AdherenceController extends Controller
 
         $assessment = $medication->adherence;
 
-        // Older records did not have a count_basis column.
+        // Support older records without count_basis.
+
         $countBasis = $assessment?->count_basis
             ?? (
                 $assessment?->tablets_expected !== null
@@ -55,18 +67,48 @@ class AdherenceController extends Controller
         ));
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Update Medication Adherence
+    |--------------------------------------------------------------------------
+    */
+
     public function update(
         Request $request,
         Patient $patient,
         int $visit,
         int $treatment
     ): RedirectResponse {
-        $studyVisit = $patient->visits()->findOrFail($visit);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Clinical Authorization
+        |--------------------------------------------------------------------------
+        */
+
+        Gate::authorize('view-patient-records');
+        Gate::authorize('record-adherence');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Verify Patient, Visit and Treatment Relationship
+        |--------------------------------------------------------------------------
+        */
+
+        $studyVisit = $patient->visits()
+            ->findOrFail($visit);
 
         $medication = $studyVisit->treatments()
             ->findOrFail($treatment);
 
+        /*
+        |--------------------------------------------------------------------------
+        | Validate Adherence Data
+        |--------------------------------------------------------------------------
+        */
+
         $data = $request->validate([
+
             'assessment_date' => [
                 'required',
                 'date_format:Y-m-d',
@@ -89,6 +131,7 @@ class AdherenceController extends Controller
                 'min:1',
                 'max:4294967295',
             ],
+
             'tablets_returned' => [
                 'exclude_unless:count_basis,prescribed_returned',
                 'nullable',
@@ -107,6 +150,7 @@ class AdherenceController extends Controller
                 'min:1',
                 'max:4294967295',
             ],
+
             'tablets_taken' => [
                 'exclude_unless:count_basis,expected_taken',
                 'nullable',
@@ -123,6 +167,7 @@ class AdherenceController extends Controller
                 'min:0',
                 'max:4294967295',
             ],
+
             'assessment_method' => [
                 'nullable',
                 Rule::in([
@@ -131,6 +176,7 @@ class AdherenceController extends Controller
                     'medication_diary',
                 ]),
             ],
+
             'missed_dose_reason' => [
                 'exclude_if:missed_doses,0',
                 'nullable',
@@ -140,6 +186,7 @@ class AdherenceController extends Controller
                     'other',
                 ]),
             ],
+
             'missed_dose_reason_details' => [
                 'exclude_if:missed_doses,0',
                 'nullable',
@@ -147,16 +194,34 @@ class AdherenceController extends Controller
                 'string',
                 'max:10000',
             ],
-            'statin_therapy' => ['nullable', 'boolean'],
+
+            'statin_therapy' => [
+                'nullable',
+                'boolean',
+            ],
+
             'concomitant_medications' => [
                 'nullable',
                 'string',
                 'max:10000',
             ],
-            'notes' => ['nullable', 'string', 'max:10000'],
+
+            'notes' => [
+                'nullable',
+                'string',
+                'max:10000',
+            ],
+
         ]);
 
+        /*
+        |--------------------------------------------------------------------------
+        | Determine Calculation Method
+        |--------------------------------------------------------------------------
+        */
+
         $basis = $data['count_basis'];
+
         unset($data['count_basis']);
 
         $firstField = $basis === 'expected_taken'
@@ -167,9 +232,19 @@ class AdherenceController extends Controller
             ? 'tablets_taken'
             : 'tablets_returned';
 
-        // Blank counts clear the calculation for the selected basis.
-        $data[$firstField] = $data[$firstField] ?? null;
-        $data[$secondField] = $data[$secondField] ?? null;
+        // Blank counts clear the selected calculation.
+
+        $data[$firstField] =
+            $data[$firstField] ?? null;
+
+        $data[$secondField] =
+            $data[$secondField] ?? null;
+
+        /*
+        |--------------------------------------------------------------------------
+        | Calculate Adherence Percentage
+        |--------------------------------------------------------------------------
+        */
 
         $result = $this->calculate(
             $data[$firstField],
@@ -177,64 +252,122 @@ class AdherenceController extends Controller
             $basis
         );
 
+        /*
+        |--------------------------------------------------------------------------
+        | Clear Unnecessary Missed Dose Information
+        |--------------------------------------------------------------------------
+        */
+
         if (
             isset($data['missed_doses']) &&
             (int) $data['missed_doses'] === 0
         ) {
+
             $data['missed_dose_reason'] = null;
+
             $data['missed_dose_reason_details'] = null;
         }
 
-        $assessment = $medication->adherence()->firstOrNew([]);
+        /*
+        |--------------------------------------------------------------------------
+        | Save Medication Adherence
+        |--------------------------------------------------------------------------
+        */
+
+        $assessment = $medication->adherence()
+            ->firstOrNew([]);
 
         $assessment->fill($data);
+
         $assessment->count_basis = $basis;
-        $assessment->adherence_percentage = $result['percentage'];
+
+        $assessment->adherence_percentage =
+            $result['percentage'];
+
         $assessment->save();
 
+        /*
+        |--------------------------------------------------------------------------
+        | Return Success Response
+        |--------------------------------------------------------------------------
+        */
+
         return redirect()
-            ->route('patients.visits.treatments.adherence.edit', [
-                $patient,
-                $studyVisit,
-                $medication,
-            ])
-            ->with('success', 'Adherence assessment saved successfully.');
+            ->route(
+                'patients.visits.treatments.adherence.edit',
+                [
+                    $patient,
+                    $studyVisit,
+                    $medication,
+                ]
+            )
+            ->with(
+                'success',
+                __('clinical_messages.adherence_saved')
+            );
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Adherence Calculation
+    |--------------------------------------------------------------------------
+    */
 
     private function calculate(
         mixed $first,
         mixed $second,
         string $basis
     ): array {
+
         if (
-            ! is_numeric($first) ||
-            ! is_numeric($second) ||
+            !is_numeric($first) ||
+            !is_numeric($second) ||
             (float) $first <= 0 ||
             (float) $second < 0 ||
             (float) $second > (float) $first
         ) {
+
             return [
                 'percentage' => null,
                 'category' => null,
             ];
         }
 
+        /*
+         * Determine the number of tablets consumed.
+         */
+
         $consumed = $basis === 'prescribed_returned'
             ? (float) $first - (float) $second
             : (float) $second;
 
-        $percentage = ($consumed / (float) $first) * 100;
+        /*
+         * Calculate medication adherence.
+         */
 
-        // Classify before rounding to avoid boundary errors.
+        $percentage =
+            ($consumed / (float) $first) * 100;
+
+        /*
+         * Classify before rounding.
+         */
+
         $category = match (true) {
+
             $percentage >= 90 => '≥90%',
+
             $percentage >= 75 => '75% to <90%',
+
             default => '<75%',
+
         };
 
         return [
+
             'percentage' => round($percentage, 2),
+
             'category' => $category,
+
         ];
     }
 }

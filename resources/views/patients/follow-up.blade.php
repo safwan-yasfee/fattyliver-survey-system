@@ -1,7 +1,7 @@
 
 @extends('layouts.patients')
 
-@section('title', 'Follow-up Notes')
+@section('title', app()->getLocale() === 'bn' ? 'ফলো-আপ নোট' : 'Follow-up Notes')
 
 @push('styles')
 <style>
@@ -541,31 +541,143 @@
 
 @php
 
+    $followupBn = app()->getLocale() === 'bn';
+
+    $followupLabels = [
+        'Follow-up Notes' => 'ফলো-আপ নোট',
+        'Baseline' => 'প্রাথমিক ভিজিট',
+        '3 Months' => '৩ মাস',
+        '6 Months' => '৬ মাস',
+        '12 Months' => '১২ মাস',
+
+        'Progress Notes' => 'অগ্রগতির নোট',
+        'Assessment' => 'মূল্যায়ন',
+        'Follow-up Plan' => 'ফলো-আপ পরিকল্পনা',
+
+        "Record the patient's reported progress and clinical observations." =>
+            'রোগীর উল্লেখিত অগ্রগতি ও ক্লিনিক্যাল পর্যবেক্ষণ নথিভুক্ত করুন।',
+
+        'Document the clinical assessment provided during the follow-up.' =>
+            'ফলো-আপের সময় প্রদত্ত ক্লিনিক্যাল মূল্যায়ন নথিভুক্ত করুন।',
+
+        'Record the agreed follow-up plan and further actions.' =>
+            'সম্মত ফলো-আপ পরিকল্পনা ও পরবর্তী কার্যক্রম নথিভুক্ত করুন।',
+
+        'CLINICAL WORKSPACE / FOLLOW-UP MANAGEMENT' =>
+            'ক্লিনিক্যাল কার্যক্ষেত্র / ফলো-আপ ব্যবস্থাপনা',
+
+        'Document patient progress, clinical assessments and follow-up plans.' =>
+            'রোগীর অগ্রগতি, ক্লিনিক্যাল মূল্যায়ন ও ফলো-আপ পরিকল্পনা নথিভুক্ত করুন।',
+
+        'Back to Patient Profile' => 'রোগীর প্রোফাইলে ফিরে যান',
+        'Study Code' => 'গবেষণা কোড',
+        'Patient ID' => 'রোগীর আইডি',
+        'Study Visit' => 'গবেষণা ভিজিট',
+
+        'Recorded Follow-ups' => 'নথিভুক্ত ফলো-আপ',
+        'Latest Recorded Follow-up' => 'সর্বশেষ নথিভুক্ত ফলো-আপ',
+        'Planned Date From Latest Note' => 'সর্বশেষ নোট অনুযায়ী পরিকল্পিত তারিখ',
+
+        'Not recorded' => 'নথিভুক্ত নয়',
+        'Follow-up sections' => 'ফলো-আপ বিভাগসমূহ',
+        'Edit Follow-up Note' => 'ফলো-আপ নোট সম্পাদনা করুন',
+        'Add Follow-up Note' => 'ফলো-আপ নোট যুক্ত করুন',
+        'Add New Follow-up Note' => 'নতুন ফলো-আপ নোট যুক্ত করুন',
+
+        'Follow-up History' => 'ফলো-আপের ইতিহাস',
+
+        'Follow-up Recording Instructions' =>
+            'ফলো-আপ নথিভুক্ত করার নির্দেশনা',
+
+        "Record the patient's progress and the clinician's assessment and follow-up plan." =>
+            'রোগীর অগ্রগতি, চিকিৎসকের মূল্যায়ন ও ফলো-আপ পরিকল্পনা নথিভুক্ত করুন।',
+
+        'The next follow-up date records a planned date only. It does not automatically schedule a study visit.' =>
+            'পরবর্তী ফলো-আপের তারিখ শুধু পরিকল্পিত তারিখ হিসেবে নথিভুক্ত হয়। এটি স্বয়ংক্রিয়ভাবে গবেষণা ভিজিট নির্ধারণ করে না।',
+
+        'Please correct the following errors:' =>
+            'অনুগ্রহ করে নিচের ত্রুটিগুলো সংশোধন করুন:',
+
+        'Record clinical progress for this study visit.' =>
+            'এই গবেষণা ভিজিটের ক্লিনিক্যাল অগ্রগতি নথিভুক্ত করুন।',
+
+        'Editing Note' => 'নোট সম্পাদনা চলছে',
+        'Follow-up Information' => 'ফলো-আপের তথ্য',
+        'Follow-up Date' => 'ফলো-আপের তারিখ',
+        'Next Follow-up Date' => 'পরবর্তী ফলো-আপের তারিখ',
+
+        'Enter the actual follow-up date.' =>
+            'প্রকৃত ফলো-আপের তারিখ লিখুন।',
+
+        'Records a planned date; does not schedule a study visit.' =>
+            'পরিকল্পিত তারিখ নথিভুক্ত করে; গবেষণা ভিজিট নির্ধারণ করে না।',
+
+        'Clinical Notes & Assessment' => 'ক্লিনিক্যাল নোট ও মূল্যায়ন',
+
+        'Required fields' => 'আবশ্যিক তথ্য',
+        'Cancel Edit' => 'সম্পাদনা বাতিল করুন',
+        'Clear Form' => 'ফর্ম পরিষ্কার করুন',
+        'Save Changes' => 'পরিবর্তন সংরক্ষণ করুন',
+        'Save Follow-up Note' => 'ফলো-আপ নোট সংরক্ষণ করুন',
+
+        'Review previously recorded clinical notes for this study visit.' =>
+            'এই গবেষণা ভিজিটের পূর্বে নথিভুক্ত ক্লিনিক্যাল নোট পর্যালোচনা করুন।',
+
+        'Records' => 'রেকর্ড',
+        'Date not recorded' => 'তারিখ নথিভুক্ত নয়',
+        'Recorded by:' => 'নথিভুক্ত করেছেন:',
+        'Unavailable' => 'অনুপলব্ধ',
+        'Edit Note' => 'নোট সম্পাদনা করুন',
+
+        'Planned Next Follow-up' =>
+            'পরিকল্পিত পরবর্তী ফলো-আপ',
+
+        'Planned date only — not a scheduled study visit.' =>
+            'শুধু পরিকল্পিত তারিখ — নির্ধারিত গবেষণা ভিজিট নয়।',
+
+        'No Follow-up Notes Recorded' =>
+            'কোনো ফলো-আপ নোট নথিভুক্ত নেই',
+
+        'No clinical follow-up notes have been recorded for this study visit.' =>
+            'এই গবেষণা ভিজিটের কোনো ক্লিনিক্যাল ফলো-আপ নোট নথিভুক্ত করা হয়নি।',
+
+        'Add First Follow-up Note' =>
+            'প্রথম ফলো-আপ নোট যুক্ত করুন',
+
+        'Confidential clinical information — authorized access only.' =>
+            'গোপনীয় ক্লিনিক্যাল তথ্য — শুধু অনুমোদিত প্রবেশাধিকার।',
+    ];
+
+    $trFollowup = static fn(string $label): string =>
+        $followupBn
+            ? ($followupLabels[$label] ?? $label)
+            : $label;
+
     $timePoints = [
-        'baseline' => 'Baseline',
-        'month_3' => '3 Months',
-        'month_6' => '6 Months',
-        'month_12' => '12 Months',
+        'baseline' => $trFollowup('Baseline'),
+        'month_3' => $trFollowup('3 Months'),
+        'month_6' => $trFollowup('6 Months'),
+        'month_12' => $trFollowup('12 Months'),
     ];
 
     $fields = [
 
         'progress_notes' => [
-            'label' => 'Progress Notes',
+            'label' => $trFollowup('Progress Notes'),
             'icon' => 'journal-medical',
-           'help' => "Record the patient's reported progress and clinical observations.",
+           'help' => $trFollowup("Record the patient's reported progress and clinical observations."),
         ],
 
         'assessment' => [
-            'label' => 'Assessment',
+            'label' => $trFollowup('Assessment'),
             'icon' => 'clipboard2-pulse',
-            'help' => 'Document the clinical assessment provided during the follow-up.',
+            'help' => $trFollowup('Document the clinical assessment provided during the follow-up.'),
         ],
 
         'plan' => [
-            'label' => 'Follow-up Plan',
+            'label' => $trFollowup('Follow-up Plan'),
             'icon' => 'clipboard2-check',
-            'help' => 'Record the agreed follow-up plan and further actions.',
+            'help' => $trFollowup('Record the agreed follow-up plan and further actions.'),
         ],
 
     ];
@@ -576,6 +688,16 @@
         ->filter(fn ($record) => $record->follow_up_date !== null)
         ->sortByDesc('follow_up_date')
         ->first();
+        $canRecordFollowup = auth()->user()?->can(
+    'manage-follow-ups'
+) ?? false;
+
+$canEditFollowup = $canRecordFollowup
+    && $studyVisit->visited_at === null;
+
+$canUseFollowupForm = $entry
+    ? $canEditFollowup
+    : $canRecordFollowup;
 
 @endphp
 
@@ -589,16 +711,15 @@
 
             <p class="followup-eyebrow">
 
-                CLINICAL WORKSPACE / FOLLOW-UP MANAGEMENT
+                {{ $trFollowup('CLINICAL WORKSPACE / FOLLOW-UP MANAGEMENT') }}
 
             </p>
 
-            <h1>Follow-up Notes</h1>
+            <h1>{{ $trFollowup('Follow-up Notes') }}</h1>
 
             <p class="text-secondary mb-0">
 
-                Document patient progress, clinical assessments
-                and follow-up plans.
+                {{ $trFollowup("Document patient progress, clinical assessments and follow-up plans.") }}
 
             </p>
 
@@ -609,7 +730,7 @@
 
             <i class="bi bi-arrow-left me-1"></i>
 
-            Back to Patient Profile
+            {{ $trFollowup('Back to Patient Profile') }}
 
         </a>
 
@@ -636,13 +757,13 @@
 
                     <div class="followup-patient-code">
 
-                        Study Code: {{ $patient->study_code }}
+                        {{ $trFollowup('Study Code') }}: {{ $patient->study_code }}
 
                     </div>
 
                     <div class="followup-patient-code">
 
-                        Patient ID: #{{ $patient->patient_id }}
+                        {{ $trFollowup('Patient ID') }}: #{{ $patient->patient_id }}
 
                     </div>
 
@@ -656,7 +777,7 @@
 
                     <i class="bi bi-calendar-event me-1"></i>
 
-                    Study Visit
+                    {{ $trFollowup('Study Visit') }}
 
                 </small>
 
@@ -691,7 +812,7 @@
 
                     <p class="followup-stat-label">
 
-                        Recorded Follow-ups
+                        {{ $trFollowup('Recorded Follow-ups') }}
 
                     </p>
 
@@ -721,14 +842,14 @@
 
                     <p class="followup-stat-label">
 
-                        Latest Recorded Follow-up
+                        {{ $trFollowup('Latest Recorded Follow-up') }}
 
                     </p>
 
                     <p class="followup-stat-value">
 
                         {{ $latestEntry?->follow_up_date?->format('d M Y')
-                            ?? 'Not recorded' }}
+                            ?? $trFollowup('Not recorded') }}
 
                     </p>
 
@@ -752,14 +873,14 @@
 
                     <p class="followup-stat-label">
 
-                        Planned Date From Latest Note
+                        {{ $trFollowup('Planned Date From Latest Note') }}
 
                     </p>
 
                     <p class="followup-stat-value">
 
                         {{ $latestEntry?->next_follow_up_date?->format('d M Y')
-                            ?? 'Not recorded' }}
+                            ?? $trFollowup('Not recorded') }}
 
                     </p>
 
@@ -773,30 +894,36 @@
 
     {{-- Internal navigation --}}
 
-    <nav class="followup-navigation"
-         aria-label="Follow-up sections">
+   <nav class="followup-navigation"
+     aria-label="{{ $trFollowup('Follow-up sections') }}">
 
-        <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap gap-2">
+
+        @if ($canUseFollowupForm)
 
             <a href="#followup-form-section">
 
                 <i class="bi bi-pencil-square"></i>
 
-                {{ $entry ? 'Edit Follow-up Note' : 'Add Follow-up Note' }}
+                {{ $entry
+                    ? $trFollowup('Edit Follow-up Note')
+                    : $trFollowup('Add Follow-up Note') }}
 
             </a>
 
-            <a href="#followup-history">
+        @endif
 
-                <i class="bi bi-clock-history"></i>
+        <a href="#followup-history">
 
-                Follow-up History
+            <i class="bi bi-clock-history"></i>
 
-            </a>
+            {{ $trFollowup('Follow-up History') }}
 
-        </div>
+        </a>
 
-    </nav>
+    </div>
+
+</nav>
 
     {{-- Instructions --}}
 
@@ -806,15 +933,13 @@
 
         <div>
 
-            <strong>Follow-up Recording Instructions</strong>
+            <strong>{{ $trFollowup('Follow-up Recording Instructions') }}</strong>
 
             <p class="mb-0 mt-1">
 
-                Record the patient's progress and the clinician's
-                assessment and follow-up plan.
+                {{ $trFollowup("Record the patient's progress and the clinician's assessment and follow-up plan.") }}
 
-                The next follow-up date records a planned date
-                only. It does not automatically schedule a study visit.
+                {{ $trFollowup("The next follow-up date records a planned date only. It does not automatically schedule a study visit.") }}
 
             </p>
 
@@ -828,7 +953,7 @@
 
         <div class="alert alert-danger mb-4" role="alert">
 
-            <strong>Please correct the following errors:</strong>
+            <strong>{{ $trFollowup('Please correct the following errors:') }}</strong>
 
             <ul class="mb-0 mt-2">
 
@@ -845,6 +970,7 @@
     @endif
 
     {{-- Main follow-up form --}}
+    @if ($canUseFollowupForm)
 
     <section class="followup-card"
              id="followup-form-section">
@@ -864,14 +990,14 @@
                     <h2>
 
                         {{ $entry
-                            ? 'Edit Follow-up Note'
-                            : 'Add New Follow-up Note' }}
+                            ? $trFollowup('Edit Follow-up Note')
+                            : $trFollowup('Add New Follow-up Note') }}
 
                     </h2>
 
                     <p class="small text-secondary mb-0">
 
-                        Record clinical progress for this study visit.
+                        {{ $trFollowup('Record clinical progress for this study visit.') }}
 
                     </p>
 
@@ -885,7 +1011,7 @@
 
                     <i class="bi bi-pencil-square me-1"></i>
 
-                    Editing Note
+                    {{ $trFollowup('Editing Note') }}
 
                 </span>
 
@@ -919,7 +1045,7 @@
 
                     <i class="bi bi-calendar2-week me-2"></i>
 
-                    Follow-up Information
+                    {{ $trFollowup('Follow-up Information') }}
 
                 </h3>
 
@@ -932,7 +1058,7 @@
                             <label for="follow_up_date"
                                    class="form-label">
 
-                                Follow-up Date
+                                {{ $trFollowup('Follow-up Date') }}
 
                                 <span class="text-danger">*</span>
 
@@ -963,7 +1089,7 @@
 
                             <div class="form-text">
 
-                                Enter the actual follow-up date.
+                                {{ $trFollowup('Enter the actual follow-up date.') }}
 
                             </div>
 
@@ -974,7 +1100,7 @@
                             <label for="next_follow_up_date"
                                    class="form-label">
 
-                                Next Follow-up Date
+                                {{ $trFollowup('Next Follow-up Date') }}
 
                             </label>
 
@@ -1003,8 +1129,7 @@
                             <div id="next-followup-help"
                                  class="form-text">
 
-                                Records a planned date; does not
-                                schedule a study visit.
+                                {{ $trFollowup("Records a planned date; does not schedule a study visit.") }}
 
                             </div>
 
@@ -1020,7 +1145,7 @@
 
                     <i class="bi bi-journal-medical me-2"></i>
 
-                    Clinical Notes &amp; Assessment
+                    {{ $trFollowup('Clinical Notes & Assessment') }}
 
                 </h3>
 
@@ -1053,7 +1178,7 @@
                             rows="4"
                             maxlength="10000"
                             class="form-control followup-textarea @error($field) is-invalid @enderror"
-                            placeholder="Enter {{ strtolower($settings['label']) }}"
+                            placeholder="{{ $followupBn ? $settings['label'] . ' লিখুন' : 'Enter ' . strtolower($settings['label']) }}"
                             aria-describedby="{{ $field }}-help"
                             @required($field === 'progress_notes')
                         >{{ old($field, $entry?->{$field}) }}</textarea>
@@ -1101,7 +1226,7 @@
 
                     <span class="text-danger">*</span>
 
-                    Required fields
+                    {{ $trFollowup('Required fields') }}
 
                 </span>
 
@@ -1115,8 +1240,8 @@
                         <i class="bi bi-arrow-counterclockwise me-1"></i>
 
                         {{ $entry
-                            ? 'Cancel Edit'
-                            : 'Clear Form' }}
+                            ? $trFollowup('Cancel Edit')
+                            : $trFollowup('Clear Form') }}
 
                     </a>
 
@@ -1128,8 +1253,8 @@
                         <i class="bi bi-check-circle me-1"></i>
 
                         {{ $entry
-                            ? 'Save Changes'
-                            : 'Save Follow-up Note' }}
+                            ? $trFollowup('Save Changes')
+                            : $trFollowup('Save Follow-up Note') }}
 
                     </button>
 
@@ -1140,6 +1265,45 @@
         </form>
 
     </section>
+    @else
+
+    <div class="alert alert-info mb-4">
+
+        <i class="bi bi-lock me-1"></i>
+
+        @if (!$canRecordFollowup)
+
+            {{ $followupBn
+                ? 'আপনি শুধুমাত্র ফলো-আপের তথ্য দেখতে পারবেন।'
+                : 'You have read-only access to follow-up records.' }}
+
+        @else
+
+            {{ $followupBn
+                ? 'সম্পন্ন ভিজিটের পূর্ববর্তী ফলো-আপ পরিবর্তন করা যাবে না।'
+                : 'Existing follow-up notes in completed visits cannot be edited.' }}
+
+            <div class="mt-3">
+
+                <a href="{{ route(
+                    'patients.visits.follow-up.index',
+                    [$patient, $studyVisit]
+                ) }}#followup-form-section"
+                   class="btn btn-outline-primary">
+
+                    <i class="bi bi-plus-circle me-1"></i>
+
+                    {{ $trFollowup('Add New Follow-up Note') }}
+
+                </a>
+
+            </div>
+
+        @endif
+
+    </div>
+
+@endif
 
     {{-- Recorded follow-up history --}}
 
@@ -1158,12 +1322,11 @@
 
                 <div>
 
-                    <h2>Recorded Follow-ups</h2>
+                    <h2>{{ $trFollowup('Recorded Follow-ups') }}</h2>
 
                     <p class="small text-secondary mb-0">
 
-                        Review previously recorded clinical notes
-                        for this study visit.
+                        {{ $trFollowup("Review previously recorded clinical notes for this study visit.") }}
 
                     </p>
 
@@ -1173,7 +1336,7 @@
 
             <span class="followup-count">
 
-                {{ $entryCollection->count() }} Records
+                {{ $entryCollection->count() }} {{ $trFollowup('Records') }}
 
             </span>
 
@@ -1200,7 +1363,7 @@
                                         <i class="bi bi-calendar2-check me-1"></i>
 
                                         {{ $record->follow_up_date?->format('d M Y')
-                                            ?? 'Date not recorded' }}
+                                            ?? $trFollowup('Date not recorded') }}
 
                                     </h3>
 
@@ -1208,29 +1371,34 @@
 
                                         <i class="bi bi-person me-1"></i>
 
-                                        Recorded by:
+                                        {{ $trFollowup('Recorded by:') }}
 
                                         {{ $record->recordedBy?->name
-                                            ?? 'Unavailable' }}
+                                            ?? $trFollowup('Unavailable') }}
 
                                     </p>
 
                                 </div>
 
-                                <a
-                                    href="{{ route('patients.visits.follow-up.index', [
-                                        'patient' => $patient,
-                                        'visit' => $studyVisit->getKey(),
-                                        'entry' => $record->id,
-                                    ]) }}#followup-form-section"
-                                    class="btn btn-sm btn-outline-primary"
-                                >
+                               @if ($canEditFollowup)
 
-                                    <i class="bi bi-pencil-square me-1"></i>
+    <a href="{{ route(
+        'patients.visits.follow-up.index',
+        [
+            'patient' => $patient,
+            'visit' => $studyVisit->getKey(),
+            'entry' => $record->id,
+        ]
+    ) }}#followup-form-section"
+       class="btn btn-sm btn-outline-primary">
 
-                                    Edit Note
+        <i class="bi bi-pencil-square me-1"></i>
 
-                                </a>
+        {{ $trFollowup('Edit Note') }}
+
+    </a>
+
+@endif
 
                             </header>
 
@@ -1248,7 +1416,7 @@
 
                                     </h4>
 
-                                    <div class="followup-record-text">{{ $record->{$field} ?? 'Not recorded' }}</div>
+                                    <div class="followup-record-text">{{ $record->{$field} ?? $trFollowup('Not recorded') }}</div>
 
                                 </div>
 
@@ -1264,20 +1432,20 @@
 
                                     <div class="small text-secondary mb-1">
 
-                                        Planned Next Follow-up
+                                        {{ $trFollowup('Planned Next Follow-up') }}
 
                                     </div>
 
                                     <strong>
 
                                         {{ $record->next_follow_up_date?->format('d M Y')
-                                            ?? 'Not recorded' }}
+                                            ?? $trFollowup('Not recorded') }}
 
                                     </strong>
 
                                     <div class="small text-secondary mt-1">
 
-                                        Planned date only — not a scheduled study visit.
+                                        {{ $trFollowup('Planned date only — not a scheduled study visit.') }}
 
                                     </div>
 
@@ -1293,33 +1461,36 @@
 
             @else
 
-                <div class="followup-empty">
+               <div class="followup-empty">
 
-                    <div class="followup-empty-icon">
+    <div class="followup-empty-icon">
 
-                        <i class="bi bi-journal-medical"></i>
+        <i class="bi bi-journal-medical"></i>
 
-                    </div>
+    </div>
 
-                    <h3>No Follow-up Notes Recorded</h3>
+    <h3>
+        {{ $trFollowup('No Follow-up Notes Recorded') }}
+    </h3>
 
-                    <p>
+    <p>
+        {{ $trFollowup('No clinical follow-up notes have been recorded for this study visit.') }}
+    </p>
 
-                        No clinical follow-up notes have
-                        been recorded for this study visit.
+    @if ($canUseFollowupForm)
 
-                    </p>
+        <a href="#followup-form-section"
+           class="btn btn-outline-primary">
 
-                    <a href="#followup-form-section"
-                       class="btn btn-outline-primary">
+            <i class="bi bi-plus-circle me-1"></i>
 
-                        <i class="bi bi-plus-circle me-1"></i>
+            {{ $trFollowup('Add First Follow-up Note') }}
 
-                        Add First Follow-up Note
+        </a>
 
-                    </a>
+       @endif
 
-                </div>
+</div>
 
             @endif
 
@@ -1328,12 +1499,11 @@
     </section>
 
     {{-- Confidentiality notice --}}
-
     <div class="small text-secondary text-center py-3">
 
         <i class="bi bi-shield-lock me-1"></i>
 
-        Confidential clinical information — authorized access only.
+        {{ $trFollowup('Confidential clinical information — authorized access only.') }}
 
     </div>
 

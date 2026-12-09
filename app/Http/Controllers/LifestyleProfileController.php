@@ -26,6 +26,7 @@ class LifestyleProfileController extends Controller
         Patient $patient
     ): RedirectResponse {
         Gate::authorize('view-patient-records');
+        Gate::authorize('edit-lifestyle-profile');
 
         $data = $request->validate([
             // Existing summary fields remain available.
@@ -101,11 +102,11 @@ class LifestyleProfileController extends Controller
                 'max:10000',
             ],
         ], [], [
-            'activity_days_per_week' => 'activity days per week',
-            'dietary_pattern_details' => 'dietary pattern details',
-            'sugary_beverages_per_week' => 'sugary beverage servings per week',
-            'fast_food_times_per_week' => 'fast-food occasions per week',
-            'uses_smokeless_tobacco' => 'smokeless tobacco use',
+            'activity_days_per_week' => __('patient_messages.activity_days'),
+            'dietary_pattern_details' => __('patient_messages.dietary_details'),
+            'sugary_beverages_per_week' => __('patient_messages.sugary_beverages'),
+            'fast_food_times_per_week' => __('patient_messages.fast_food_frequency'),
+            'uses_smokeless_tobacco' => __('patient_messages.smokeless_tobacco'),
         ]);
 
         // An explicit "No" clears previously recorded tobacco details.
@@ -127,6 +128,6 @@ class LifestyleProfileController extends Controller
 
         return redirect()
             ->route('patients.lifestyle.edit', $patient)
-            ->with('success', 'Lifestyle and diet saved successfully.');
+            ->with('success', __('patient_messages.lifestyle_saved'));
     }
 }

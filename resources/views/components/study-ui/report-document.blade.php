@@ -1,23 +1,93 @@
+@can('view-patient-records')
+@can('export-study-records')
 
 <!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() === 'bn' ? 'bn' : 'en' }}">
+
+@php
+    $isBn = app()->getLocale() === 'bn';
+
+    $trDocument = static fn (
+        string $english,
+        string $bangla
+    ): string => $isBn ? $bangla : $english;
+
+    $documentDate = $generatedAt
+        ->copy()
+        ->timezone('Asia/Dhaka');
+@endphp
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Patient Report - {{ $patient->study_code }}</title>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="referrer" content="no-referrer">
+
+    <title>
+        {{ $trDocument(
+            'Patient Report',
+            'রোগীর প্রতিবেদন'
+        ) }}
+        - {{ $patient->study_code }}
+    </title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
 
     <style>
+
+        /*
+        |--------------------------------------------------------------------------
+        | Report typography
+        |--------------------------------------------------------------------------
+        */
+
         body {
             background: #edf2f7;
             color: #23384d;
-            font-family: Arial, sans-serif;
+
+            font-family:
+                Arial,
+                "Nirmala UI",
+                "Noto Sans Bengali",
+                sans-serif;
+
             font-size: 12px;
+            line-height: 1.6;
         }
+
+        html[lang="bn"] body {
+
+            font-family:
+                "Nirmala UI",
+                "Noto Sans Bengali",
+                "SolaimanLipi",
+                "Kalpurush",
+                sans-serif;
+
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        html[lang="bn"] button,
+        html[lang="bn"] a,
+        html[lang="bn"] table,
+        html[lang="bn"] svg text {
+
+            font-family:
+                "Nirmala UI",
+                "Noto Sans Bengali",
+                sans-serif;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Report toolbar
+        |--------------------------------------------------------------------------
+        */
 
         .report-toolbar {
             max-width: 210mm;
@@ -29,11 +99,34 @@
             gap: 10px;
         }
 
+        .report-toolbar .btn {
+            border-radius: 8px;
+            padding: 8px 15px;
+            font-weight: 600;
+        }
+
+        .report-print-notice {
+            max-width: 210mm;
+            margin: 0 auto 15px;
+            padding: 12px 16px;
+            background: #eaf5ff;
+            border: 1px solid #c8def0;
+            border-radius: 10px;
+            color: #17517e;
+            font-size: 12px;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | A4 report document
+        |--------------------------------------------------------------------------
+        */
+
         .report-paper {
             width: 100%;
             max-width: 210mm;
             margin: 0 auto 30px;
-            background: white;
+            background: #ffffff;
             padding: 12mm;
             box-shadow: 0 4px 20px rgba(0,0,0,.08);
         }
@@ -67,6 +160,12 @@
             color: #607387;
             margin-bottom: 5px;
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Report sections and tables
+        |--------------------------------------------------------------------------
+        */
 
         .report-section {
             margin-bottom: 24px;
@@ -105,9 +204,21 @@
             overflow-wrap: anywhere;
         }
 
+        html[lang="bn"] .report-table th,
+        html[lang="bn"] .report-table td {
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
         .report-chart-column {
             margin-bottom: 10px;
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Report footer
+        |--------------------------------------------------------------------------
+        */
 
         .report-footer {
             border-top: 2px solid #176da3;
@@ -129,16 +240,32 @@
             margin-top: 25px;
         }
 
+        html[lang="bn"] .confidential-note {
+            font-size: 11px;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Print configuration
+        |--------------------------------------------------------------------------
+        */
+
         @page {
             size: A4 portrait;
             margin: 12mm;
         }
 
         @media print {
+
             body {
                 background: white;
                 font-size: 10pt;
                 margin: 0;
+            }
+
+            html[lang="bn"] body {
+                font-size: 10pt;
+                line-height: 1.7;
             }
 
             .no-print {
@@ -156,11 +283,15 @@
             .report-header,
             .report-footer,
             .report-chart-column {
+
                 break-inside: avoid;
+                page-break-inside: avoid;
+
             }
 
             h2, h3 {
                 break-after: avoid;
+                page-break-after: avoid;
             }
 
             thead {
@@ -169,6 +300,7 @@
 
             tr {
                 break-inside: avoid;
+                page-break-inside: avoid;
             }
 
             .table-responsive {
@@ -192,6 +324,7 @@
         }
 
         @media screen and (max-width: 768px) {
+
             .report-paper {
                 padding: 20px;
             }
@@ -200,42 +333,84 @@
                 padding: 0 15px;
             }
 
+            .report-print-notice {
+                margin-left: 15px;
+                margin-right: 15px;
+            }
+
             .report-heading {
                 font-size: 18px;
             }
         }
+
     </style>
 </head>
 
 <body>
 
     {{-- Print Toolbar --}}
+
     <div class="report-toolbar no-print">
 
         <a href="{{ route('study-ui.report', $patient) }}"
            class="btn btn-outline-secondary btn-sm">
-            Back to Patient Report
+
+            {{ $trDocument(
+                'Back to Patient Report',
+                'রোগীর প্রতিবেদনে ফিরে যান'
+            ) }}
+
         </a>
 
         <button type="button"
                 onclick="window.print()"
                 class="btn btn-primary btn-sm">
-            Print / Save as PDF
+
+            {{ $trDocument(
+                'Print / Save as PDF',
+                'প্রিন্ট / পিডিএফ সংরক্ষণ'
+            ) }}
+
         </button>
 
     </div>
 
+
+    {{-- Browser printing guidance --}}
+
+    <div class="report-print-notice no-print">
+
+        <strong>
+
+            {{ $trDocument(
+                'PDF and Printing Instructions:',
+                'পিডিএফ ও প্রিন্টের নির্দেশনা:'
+            ) }}
+
+        </strong>
+
+        {{ $trDocument(
+            'Select Print / Save as PDF, choose A4 paper and Save as PDF. Disable browser headers and footers for a clean report.',
+            'প্রিন্ট / পিডিএফ সংরক্ষণ বাটনে ক্লিক করুন। A4 কাগজ নির্বাচন করুন এবং Save as PDF ব্যবহার করুন। পরিষ্কার প্রতিবেদন পেতে ব্রাউজারের হেডার ও ফুটার বন্ধ রাখুন।'
+        ) }}
+
+    </div>
+
+
     {{-- A4 Report Document --}}
+
     <main class="report-paper">
 
         {{-- Report Header --}}
+
         <header class="report-header">
 
             <div class="d-flex align-items-center gap-3">
 
                 <div class="report-logo">
 
-                    <svg width="36" height="36"
+                    <svg width="36"
+                         height="36"
                          viewBox="0 0 24 24"
                          fill="none"
                          stroke="currentColor"
@@ -256,45 +431,106 @@
                 </div>
 
                 <div>
+
                     <h1 class="report-heading">
-                        Fatty Liver Research
+
+                        {{ $trDocument(
+                            'Fatty Liver Research',
+                            'ফ্যাটি লিভার গবেষণা'
+                        ) }}
+
                     </h1>
 
                     <p class="report-subtitle">
-                        Patient Management System
+
+                        {{ $trDocument(
+                            'Patient Management System',
+                            'রোগী ব্যবস্থাপনা সিস্টেম'
+                        ) }}
+
                     </p>
 
-                    <strong>Clinical Patient Report</strong>
+                    <strong>
+
+                        {{ $trDocument(
+                            'Clinical Patient Report',
+                            'রোগীর ক্লিনিক্যাল প্রতিবেদন'
+                        ) }}
+
+                    </strong>
+
                 </div>
 
             </div>
 
+
             <div class="row g-2 mt-3">
 
                 <div class="col-6">
-                    <span class="text-secondary">Patient ID:</span>
-                    <strong>{{ $patient->patient_id }}</strong>
+
+                    <span class="text-secondary">
+
+                        {{ $trDocument(
+                            'Patient ID:',
+                            'রোগীর আইডি:'
+                        ) }}
+
+                    </span>
+
+                    <strong>
+                        {{ $patient->patient_id }}
+                    </strong>
+
                 </div>
+
 
                 <div class="col-6 text-end">
-                    <span class="text-secondary">Study Code:</span>
-                    <strong>{{ $patient->study_code }}</strong>
+
+                    <span class="text-secondary">
+
+                        {{ $trDocument(
+                            'Study Code:',
+                            'স্টাডি কোড:'
+                        ) }}
+
+                    </span>
+
+                    <strong>
+                        {{ $patient->study_code }}
+                    </strong>
+
                 </div>
 
-                <div class="col-12">
-                    <span class="text-secondary">Generated:</span>
 
-                    {{ $generatedAt->format('d M Y, h:i A') }}
+                <div class="col-12">
+
+                    <span class="text-secondary">
+
+                        {{ $trDocument(
+                            'Generated:',
+                            'প্রতিবেদন তৈরির সময়:'
+                        ) }}
+
+                    </span>
+
+                    {{ $documentDate->format('d M Y, h:i A') }}
+
+                    (UTC+6)
+
                 </div>
 
             </div>
 
         </header>
 
+
         {{-- Reusable Report Body --}}
+
         @include('components.study-ui.partials.report-body')
 
+
         {{-- Report Footer --}}
+
         <footer class="report-footer">
 
             <div class="row g-4">
@@ -302,34 +538,59 @@
                 <div class="col-6">
 
                     <p class="text-secondary mb-1">
-                        Generated By
+
+                        {{ $trDocument(
+                            'Generated By',
+                            'প্রতিবেদন প্রস্তুতকারী'
+                        ) }}
+
                     </p>
 
-                    <strong>{{ $generatedBy }}</strong>
+                    <strong>
+                        {{ $generatedBy }}
+                    </strong>
 
                     <p class="small text-secondary mt-2">
-                        {{ $generatedAt->format('d M Y') }}
+
+                        {{ $documentDate->format('d M Y') }}
+
                     </p>
 
                 </div>
 
+
                 <div class="col-6">
 
                     <div class="signature-line">
-                        Authorized Signature
+
+                        {{ $trDocument(
+                            'Authorized Signature',
+                            'অনুমোদিত স্বাক্ষর'
+                        ) }}
+
                     </div>
 
                 </div>
 
             </div>
 
+
             <p class="confidential-note">
-                CONFIDENTIAL MEDICAL RECORD
+
+                {{ $trDocument(
+                    'CONFIDENTIAL MEDICAL RECORD',
+                    'গোপনীয় চিকিৎসা নথি'
+                ) }}
+
             </p>
 
             <p class="confidential-note mt-1">
-                For authorized clinical and research use only.
-                Unauthorized disclosure is prohibited.
+
+                {{ $trDocument(
+                    'For authorized clinical and research use only. Unauthorized disclosure is prohibited.',
+                    'শুধুমাত্র অনুমোদিত চিকিৎসা ও গবেষণার কাজে ব্যবহারের জন্য। অননুমোদিত প্রকাশ নিষিদ্ধ।'
+                ) }}
+
             </p>
 
         </footer>
@@ -337,4 +598,7 @@
     </main>
 
 </body>
+
 </html>
+@endcan
+@endcan

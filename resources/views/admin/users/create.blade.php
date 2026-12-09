@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Add User | Fatty Liver System</title>
+    <title>{{ app()->getLocale() === 'bn'
+        ? 'ব্যবহারকারী যুক্ত করুন | ফ্যাটি লিভার সিস্টেম'
+        : 'Add User | Fatty Liver System' }}</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -47,13 +49,44 @@
     </style>
 </head>
 <body>
+
+@php
+    $createUserBn = app()->getLocale() === 'bn';
+
+    $createUserLabels = [
+        'Add New User' => 'নতুন ব্যবহারকারী যুক্ত করুন',
+        'Create a Doctor or Assistant account.' =>
+            'চিকিৎসক অথবা সহকারীর অ্যাকাউন্ট তৈরি করুন।',
+        'Back to User Management' =>
+            'ব্যবহারকারী ব্যবস্থাপনায় ফিরে যান',
+        'Full Name' => 'পূর্ণ নাম',
+        'Email Address' => 'ইমেইল ঠিকানা',
+        'Role' => 'ভূমিকা',
+        'Select Role' => 'ভূমিকা নির্বাচন করুন',
+        'Admin' => 'অ্যাডমিন',
+        'Doctor' => 'চিকিৎসক',
+        'Assistant' => 'সহকারী',
+        'Password' => 'পাসওয়ার্ড',
+        'Confirm Password' => 'পাসওয়ার্ড নিশ্চিত করুন',
+        'Create User' => 'ব্যবহারকারী তৈরি করুন',
+    ];
+
+    $trCreateUser = static fn(string $label): string =>
+        $createUserBn
+            ? ($createUserLabels[$label] ?? $label)
+            : $label;
+@endphp
+
 <div class="container">
 
-    <h2>Add New User</h2>
-    <p>Create a Doctor or Assistant account.</p>
+    <h2>{{ $trCreateUser('Add New User') }}</h2>
+
+    <p>
+        {{ $trCreateUser('Create a Doctor or Assistant account.') }}
+    </p>
 
     <a href="{{ route('admin.users.index') }}">
-        Back to User Management
+        {{ $trCreateUser('Back to User Management') }}
     </a>
 
     @if ($errors->any())
@@ -68,35 +101,39 @@
           action="{{ route('admin.users.store') }}">
         @csrf
 
-        <label>Full Name</label>
+        <label>{{ $trCreateUser('Full Name') }}</label>
         <input type="text" name="name"
                value="{{ old('name') }}" required>
 
-        <label>Email Address</label>
+        <label>{{ $trCreateUser('Email Address') }}</label>
         <input type="email" name="email"
                value="{{ old('email') }}" required>
 
-        <label>Role</label>
+        <label>{{ $trCreateUser('Role') }}</label>
         <select name="role_id" required>
-            <option value="">Select Role</option>
+            <option value="">
+                {{ $trCreateUser('Select Role') }}
+            </option>
             @foreach ($roles as $role)
                 <option value="{{ $role->id }}"
                     @selected(old('role_id') == $role->id)>
-                    {{ $role->name }}
+                    {{ $trCreateUser($role->name) }}
                 </option>
             @endforeach
         </select>
 
-        <label>Password</label>
+        <label>{{ $trCreateUser('Password') }}</label>
         <input type="password" name="password"
                minlength="12" required>
 
-        <label>Confirm Password</label>
+        <label>{{ $trCreateUser('Confirm Password') }}</label>
         <input type="password"
                name="password_confirmation"
                minlength="12" required>
 
-        <button type="submit">Create User</button>
+        <button type="submit">
+            {{ $trCreateUser('Create User') }}
+        </button>
     </form>
 
 </div>

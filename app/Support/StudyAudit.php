@@ -10,11 +10,13 @@ final class StudyAudit
     /**
      * Record model-related activities.
      */
+
     public static function record(
         string $action,
         Model $model,
         array $fields = []
     ): void {
+
         self::activity(
             $action,
             class_basename($model),
@@ -26,6 +28,7 @@ final class StudyAudit
     /**
      * Record general system activities.
      */
+
     public static function activity(
         string $action,
         string $subjectType,
@@ -33,30 +36,43 @@ final class StudyAudit
         array $fields = [],
         ?int $userId = null
     ): void {
+
+        // Exclude sensitive credential and storage fields.
+
         $protectedFields = [
             'password',
+            'current_password',
             'password_confirmation',
+            'temporary_password',
             'remember_token',
             'two_factor_secret',
             'two_factor_recovery_codes',
             'api_token',
             'access_token',
+            'refresh_token',
+            'reset_token',
+            'token',
+            'secret',
+            'storage_path',
+            'sha256',
             'updated_at',
             'created_at',
         ];
 
-        $fields = array_values(array_unique(
-            array_filter(
-                $fields,
-                fn ($field) =>
-                    is_string($field) &&
-                    !in_array(
-                        strtolower($field),
-                        $protectedFields,
-                        true
-                    )
+        $fields = array_values(
+            array_unique(
+                array_filter(
+                    $fields,
+                    fn ($field) =>
+                        is_string($field) &&
+                        !in_array(
+                            strtolower($field),
+                            $protectedFields,
+                            true
+                        )
+                )
             )
-        ));
+        );
 
         StudyAuditLog::create([
             'user_id' => $userId ?? auth()->id(),
@@ -71,24 +87,39 @@ final class StudyAudit
     /**
      * Record PDF export.
      */
-    public static function exportPdf(Model $model): void
-    {
-        self::record('export_pdf', $model);
+
+    public static function exportPdf(
+        Model $model
+    ): void {
+
+        self::record(
+            'export_pdf',
+            $model
+        );
     }
 
     /**
      * Record Excel export.
      */
-    public static function exportExcel(Model $model): void
-    {
-        self::record('export_excel', $model);
+
+    public static function exportExcel(
+        Model $model
+    ): void {
+
+        self::record(
+            'export_excel',
+            $model
+        );
     }
 
     /**
      * Record successful login.
      */
-    public static function login(int $userId): void
-    {
+
+    public static function login(
+        int $userId
+    ): void {
+
         self::activity(
             'login',
             'User',
@@ -101,8 +132,11 @@ final class StudyAudit
     /**
      * Record logout.
      */
-    public static function logout(int $userId): void
-    {
+
+    public static function logout(
+        int $userId
+    ): void {
+
         self::activity(
             'logout',
             'User',

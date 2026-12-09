@@ -26,6 +26,16 @@ class Patient extends Model
         'residence_type',
     ];
 
+    public function getFormattedPatientIdAttribute(): string
+    {
+        return str_pad(
+            (string) $this->patient_id,
+            4,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+
 
     public function consents(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

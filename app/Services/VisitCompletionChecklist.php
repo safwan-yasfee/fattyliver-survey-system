@@ -20,24 +20,29 @@ class VisitCompletionChecklist
         $issues = [];
 
         if (!$visit->assessment_date) {
-            $issues[] = 'Save the visit assessment date.';
+
+            $issues[] = __('clinical_messages.assessment_date_required');
+
         } else {
+
             $assessmentDate = $visit->assessment_date->format('Y-m-d');
 
             if ($assessmentDate > today()->toDateString()) {
-                $issues[] = 'The assessment date cannot be in the future.';
+
+                $issues[] = __('clinical_messages.future_assessment_date');
             }
 
             if (
                 $patient->date_of_birth &&
                 $assessmentDate < $patient->date_of_birth->format('Y-m-d')
             ) {
-                $issues[] = 'The assessment date cannot precede the patient’s date of birth.';
+                $issues[] = __('clinical_messages.assessment_before_birth');
             }
         }
 
         if (!$visit->investigator) {
-            $issues[] = 'Select and save the investigator.';
+
+            $issues[] = __('clinical_messages.investigator_required');
         }
 
         $measurementFields = [
@@ -52,27 +57,34 @@ class VisitCompletionChecklist
         $hasMeasurement = false;
 
         if ($visit->vitals) {
+
             foreach ($measurementFields as $field) {
+
                 if ($visit->vitals->{$field} !== null) {
+
                     $hasMeasurement = true;
+
                     break;
                 }
             }
         }
 
         if (!$hasMeasurement) {
-            $issues[] = 'Save at least one vital measurement.';
+
+            $issues[] = __('clinical_messages.vital_measurement_required');
         }
 
         $safety = $visit->safetyAssessment;
 
         if (!$safety) {
-            $issues[] = 'Save the visit safety assessment on the Adverse Events page.';
+
+            $issues[] = __('clinical_messages.safety_assessment_required');
+
         } elseif (
             !$safety->assessment_date ||
             $safety->assessment_date->format('Y-m-d') > today()->toDateString()
         ) {
-            $issues[] = 'Save a valid safety assessment date.';
+            $issues[] = __('clinical_messages.valid_safety_date_required');
         }
 
         return $issues;
