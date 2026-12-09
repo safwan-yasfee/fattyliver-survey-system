@@ -28,6 +28,7 @@
 # Private patient records and documents
 /storage/app/private/
 /storage/app/public/
+/storage/app/consent-documents/
 /public/storage
 
 # PHP and testing
