@@ -402,13 +402,7 @@ class AdministrationAccessTest extends TestCase
             'manage-users',
             'manage-permissions',
             'manage-user-access',
-            'assign-supervisors',
-            'view-audit-logs',
-            'view-permission-audit-logs',
-            'view-patient-records',
-            'manage-patient-records',
-            'approve-visit-revisions',
-            'import-historical-data',
+
         ];
 
         foreach ($protectedPermissions as $name) {
@@ -875,13 +869,24 @@ class AdministrationAccessTest extends TestCase
         );
     }
 
-    public function test_assistant_cannot_receive_doctor_only_treatment_permission(): void
+    public function test_admin_can_delegate_lab_permission_to_assistant(): void
     {
         $permission = Permission::where(
             'name',
-            'manage-treatment'
+            'manage-lab-results'
         )->firstOrFail();
 
+        $service = app(PermissionService::class);
+
+        // Denied by default.
+        $this->assertFalse(
+            $service->allows(
+                $this->assistant,
+                'manage-lab-results'
+            )
+        );
+
+        // Admin grants individual access.
         $this->actingAs($this->admin, 'web')
             ->patch(
                 route(
@@ -893,13 +898,44 @@ class AdministrationAccessTest extends TestCase
                     'access' => 'grant',
                 ]
             )
-            ->assertForbidden();
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseMissing('user_permissions', [
+        $this->assertDatabaseHas('user_permissions', [
             'user_id' => $this->assistant->id,
             'permission_id' => $permission->id,
+            'allowed' => true,
         ]);
 
+        $this->assertTrue(
+            $service->allows(
+                $this->assistant,
+                'manage-lab-results'
+            )
+        );
+
+        // Admin revokes individual access.
+        $this->patch(
+            route(
+                'admin.user-access.update',
+                $this->assistant
+            ),
+            [
+                'permission_id' => $permission->id,
+                'access' => 'inherit',
+            ]
+        )
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse(
+            $service->allows(
+                $this->assistant,
+                'manage-lab-results'
+            )
+        );
+
+        // Admin grants access to the Assistant role.
         $role = $this->assistant->role;
 
         $ids = $role->permissions()
@@ -912,21 +948,22 @@ class AdministrationAccessTest extends TestCase
         $this->patch(
             route('admin.roles-permissions.update', $role),
             ['permissions' => $ids]
-        )->assertForbidden();
+        )
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseMissing('role_permissions', [
+        $this->assertDatabaseHas('role_permissions', [
             'role_id' => $role->id,
             'permission_id' => $permission->id,
         ]);
 
-        $this->assertFalse(
-            app(PermissionService::class)->allows(
+        $this->assertTrue(
+            $service->allows(
                 $this->assistant,
-                'manage-treatment'
+                'manage-lab-results'
             )
         );
     }
-
     public function test_surveyor_registration_can_be_granted_and_revoked(): void
     {
         $surveyor = $this->createStaff('Surveyor');
@@ -1103,6 +1140,63 @@ class AdministrationAccessTest extends TestCase
             ->assertOk();
 
         $this->get('/patients')
+            ->assertForbidden();
+    }
+    public function test_admin_can_grant_and_revoke_surveyor_clinical_access(): void
+    {
+        $surveyor = $this->createStaff('Surveyor');
+
+        $permission = Permission::where(
+            'name',
+            'view-patient-records'
+        )->firstOrFail();
+
+        // Denied before Admin grants access.
+        $this->actingAs($surveyor, 'web')
+            ->get('/patients')
+            ->assertForbidden();
+
+        // Admin grants permission.
+        $this->actingAs($this->admin, 'web')
+            ->patch(
+                route('admin.user-access.update', $surveyor),
+                [
+                    'permission_id' => $permission->id,
+                    'access' => 'grant',
+                ]
+            )
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        // Verify actual endpoint access.
+        $this->actingAs($surveyor, 'web')
+            ->get('/patients')
+            ->assertOk();
+
+        // Permission administration remains forbidden.
+        $this->get(
+            route('admin.roles-permissions.index')
+        )->assertForbidden();
+
+        $this->get(
+            route('admin.user-access.index')
+        )->assertForbidden();
+
+        // Admin revokes access.
+        $this->actingAs($this->admin, 'web')
+            ->patch(
+                route('admin.user-access.update', $surveyor),
+                [
+                    'permission_id' => $permission->id,
+                    'access' => 'deny',
+                ]
+            )
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        // Access must immediately become forbidden.
+        $this->actingAs($surveyor, 'web')
+            ->get('/patients')
             ->assertForbidden();
     }
 

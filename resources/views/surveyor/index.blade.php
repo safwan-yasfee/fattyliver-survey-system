@@ -107,6 +107,87 @@
     </header>
 
     <main class="container py-4">
+        {{-- Dynamically authorized workspaces --}}
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+
+            @can('view-patient-records')
+
+                <a href="{{ route('dashboard') }}" class="btn btn-outline-primary">
+
+                    Clinical Dashboard
+
+                </a>
+
+                <a href="{{ route('dashboard.research') }}" class="btn btn-outline-primary">
+
+                    Research Dashboard
+
+                </a>
+
+                <a href="{{ route('patients.index') }}" class="btn btn-outline-primary">
+
+                    Patient List
+
+                </a>
+
+            @endcan
+
+            @can('archive-patients')
+
+                <a href="{{ route('patients.archived') }}" class="btn btn-outline-primary">
+
+                    Archived Patients
+
+                </a>
+
+            @endcan
+
+            @can('assign-supervisors')
+
+                <a href="{{ route('admin.supervisor-assignments.index') }}" class="btn btn-outline-primary">
+
+                    Supervisor Assignment
+
+                </a>
+
+            @endcan
+
+            @can('view-audit-logs')
+
+                <a href="{{ route('study-ui.admin.audit') }}" class="btn btn-outline-primary">
+
+                    System Audit Logs
+
+                </a>
+
+            @endcan
+
+            @can('view-permission-audit-logs')
+
+                <a href="{{ route('admin.permission-audit-logs.index') }}" class="btn btn-outline-primary">
+
+                    Permission Audit Logs
+
+                </a>
+
+            @endcan
+
+            @canall([
+                'view-patient-records',
+                'manage-patient-records',
+                'import-historical-data'
+            ])
+
+            <a href="{{ route('dashboard.research.import') }}" class="btn btn-outline-primary">
+
+                Historical Data Import
+
+            </a>
+
+            @endcanall
+
+        </div>
 
         @if(session('success'))
 
@@ -348,8 +429,8 @@
         @elseif($mode === 'surveyor')
 
             <div class="d-flex flex-wrap
-                    justify-content-between
-                    align-items-center gap-3 mb-4">
+                        justify-content-between
+                        align-items-center gap-3 mb-4">
 
                 <div>
 
@@ -841,7 +922,7 @@
                     <div class="border rounded-3 p-3 mb-3">
 
                         <div class="d-flex flex-wrap
-                                                justify-content-between">
+                                                        justify-content-between">
 
                             <strong>
                                 {{ $submission->study_code }}

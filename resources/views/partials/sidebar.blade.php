@@ -92,6 +92,24 @@
         <nav aria-label="{{ __('ui.main_navigation') }}">
 
             {{-- Workspaces --}}
+            @canall([
+    'view-survey-dashboard',
+    'view-assigned-patients'
+])
+
+    <a href="{{ route('surveyor.dashboard') }}"
+       class="sidebar-link">
+
+        <i class="bi bi-clipboard-data"
+           aria-hidden="true"></i>
+
+        <span>
+            Survey Workspace
+        </span>
+
+    </a>
+
+@endcanall
 
             @can('view-patient-records')
 
@@ -286,27 +304,52 @@
 
             @endcan
 
-            {{-- Add Patient: Admin and Assistant --}}
+{{-- Dynamic Patient Registration --}}
 
-            @can('create-patients')
+@can('create-patients')
 
-                <a href="{{ route('patients.create') }}"
-                   class="sidebar-link {{ request()->routeIs('patients.create') ? 'active' : '' }}"
+    @if($viewer?->hasRole('Surveyor'))
 
-                   @if(request()->routeIs('patients.create'))
-                       aria-current="page"
-                   @endif>
+        @canall([
+            'view-survey-dashboard',
+            'view-assigned-patients'
+        ])
 
-                    <i class="bi bi-person-plus"
-                       aria-hidden="true"></i>
+            <a href="{{ route('surveyor.register') }}"
+               class="sidebar-link">
 
-                    <span>
-                        {{ __('ui.add_patient') }}
-                    </span>
+                <i class="bi bi-person-plus"
+                   aria-hidden="true"></i>
 
-                </a>
+                <span>
+                    {{ __('ui.add_patient') }}
+                </span>
 
-            @endcan
+            </a>
+
+        @endcanall
+
+    @else
+
+        @can('view-patient-records')
+
+            <a href="{{ route('patients.create') }}"
+               class="sidebar-link {{ request()->routeIs('patients.create') ? 'active' : '' }}">
+
+                <i class="bi bi-person-plus"
+                   aria-hidden="true"></i>
+
+                <span>
+                    {{ __('ui.add_patient') }}
+                </span>
+
+            </a>
+
+        @endcan
+
+    @endif
+
+@endcan
 
             {{-- Archived Patients --}}
 

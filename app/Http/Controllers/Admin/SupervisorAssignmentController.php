@@ -77,10 +77,7 @@ class SupervisorAssignmentController extends Controller
 
         Gate::authorize('assign-supervisors');
 
-        abort_unless(
-            $request->user()->hasRole('Admin'),
-            403
-        );
+      
 
         // 1. Validate submitted information.
 
@@ -264,10 +261,7 @@ class SupervisorAssignmentController extends Controller
 
         Gate::authorize('assign-supervisors');
 
-        abort_unless(
-            $request->user()->hasRole('Admin'),
-            403
-        );
+       
 
         DB::transaction(function () use (
             $request,

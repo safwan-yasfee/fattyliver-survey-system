@@ -380,31 +380,44 @@ class RolePermissionTest extends TestCase
         }
     }
 
-    public function test_protected_permission_cannot_be_bypassed_by_override(): void
+    public function test_admin_authority_cannot_be_bypassed_by_override(): void
     {
-        $permission = Permission::where(
-            'name',
-            'complete-visits'
-        )->firstOrFail();
+        $service = app(PermissionService::class);
 
-        UserPermission::create([
-            'user_id' => $this->users['Assistant']->id,
-            'permission_id' => $permission->id,
-            'allowed' => true,
-            'granted_by' => $this->users['Admin']->id,
-        ]);
+        foreach (['Doctor', 'Assistant', 'Surveyor'] as $role) {
 
-        $this->assertFalse(
-            app(PermissionService::class)->allows(
-                $this->users['Assistant'],
-                'complete-visits'
-            )
-        );
+            foreach ([
+                'manage-users',
+                'manage-permissions',
+                'manage-user-access',
+            ] as $name) {
 
-        $this->assertFalse(
-            Gate::forUser($this->users['Assistant'])
-                ->allows('complete-visits')
-        );
+                $permission = Permission::where(
+                    'name',
+                    $name
+                )->firstOrFail();
+
+                UserPermission::create([
+                    'user_id' => $this->users[$role]->id,
+                    'permission_id' => $permission->id,
+                    'allowed' => true,
+                    'granted_by' => $this->users['Admin']->id,
+                ]);
+
+                $this->assertFalse(
+                    $service->allows(
+                        $this->users[$role],
+                        $name
+                    )
+                );
+
+                $this->assertFalse(
+                    Gate::forUser(
+                        $this->users[$role]
+                    )->allows($name)
+                );
+            }
+        }
     }
 
     public function test_unknown_permission_is_denied(): void
@@ -416,6 +429,36 @@ class RolePermissionTest extends TestCase
                     $user,
                     'nonexistent-permission'
                 )
+            );
+        }
+    }
+    public function test_all_section_permissions_are_configurable(): void
+    {
+        $service = app(PermissionService::class);
+
+        $permissions = Permission::all();
+
+        foreach ([
+            'Admin',
+            'Doctor',
+            'Assistant',
+            'Surveyor',
+        ] as $role) {
+
+            $count = $permissions
+                ->filter(
+                    fn($permission) =>
+                        $service->canConfigure(
+                            $role,
+                            $permission
+                        )
+                )
+                ->count();
+
+            $this->assertSame(
+                35,
+                $count,
+                "{$role} must have 35 configurable permissions."
             );
         }
     }
