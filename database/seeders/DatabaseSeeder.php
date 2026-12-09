@@ -13,14 +13,23 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Initialize application roles.
-        foreach (['Admin', 'Doctor', 'Assistant', 'Surveyor',] as $role) {
+        foreach ([
+            'Admin',
+            'Doctor',
+            'Assistant',
+            'Surveyor',
+        ] as $role) {
+
             Role::firstOrCreate([
                 'name' => $role,
             ]);
         }
 
-        // Initialize laboratory test definitions.
+        // Initialize permissions and laboratory definitions.
         $this->call([
+            PermissionSeeder::class,
+            StudyUiPermissionSeeder::class,
+            ClinicalPermissionSeeder::class,
             LabTestSeeder::class,
         ]);
     }
