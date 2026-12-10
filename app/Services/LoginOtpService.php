@@ -453,7 +453,7 @@ final class LoginOtpService
 
             && in_array(
                 $user->role?->name,
-              ['Admin', 'Doctor', 'Assistant', 'Surveyor'],
+                ['Admin', 'Doctor', 'Assistant', 'Surveyor'],
                 true
             );
     }
@@ -489,7 +489,7 @@ final class LoginOtpService
             $mailer = config('mail.default');
 
             if (
-              !in_array($mailer, ['smtp', 'brevo', 'resend'], true) ||
+                !in_array($mailer, ['smtp', 'brevo', 'resend'], true) ||
                 config("mail.mailers.{$mailer}.transport") !== $mailer
             ) {
                 throw new RuntimeException(
@@ -499,7 +499,7 @@ final class LoginOtpService
 
             // Send the professional HTML verification email.
 
-           $sent = Mail::mailer($mailer)->send(
+            $sent = Mail::mailer($mailer)->send(
                 'emails.login-otp',
                 [
                     'code' => $code,
@@ -537,13 +537,22 @@ final class LoginOtpService
 
             // Do not log the actual OTP or email credentials.
 
-            Log::warning(
-                'Login verification email delivery failed.',
-                [
-                    'exception_type' =>
-                        get_class($exception),
-                ]
-            );
+            Log::warning('Login verification email delivery failed.', [
+                'exception_type' => get_class($exception),
+
+                'failure_reason' => match ($exception->getMessage()) {
+                    'Secure mail transport unavailable.' => 'invalid_mail_transport',
+                    'Verification email was not sent.' => 'email_not_sent',
+                    'Application key unavailable.' => 'missing_app_key',
+                    default => 'other_mail_failure',
+                },
+
+                'configured_mailer' => config('mail.default'),
+
+                'resend_transport' => config('mail.mailers.resend.transport'),
+
+                'resend_key_configured' => filled(config('services.resend.key')),
+            ]);
 
             throw ValidationException::withMessages([
                 'otp' => app()->getLocale() === 'bn'
