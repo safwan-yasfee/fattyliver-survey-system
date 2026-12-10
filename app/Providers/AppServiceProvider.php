@@ -24,6 +24,9 @@ use App\Models\Consent;
 use App\Models\ConsentVersion;
 use App\Models\ConsentDocument;
 use App\Models\VisitSafetyAssessment;
+use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
 
 use App\Services\PermissionService;
 use App\Observers\StudyAuditObserver;
@@ -40,8 +43,17 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Mail::extend('brevo', function (array $config = []) {
+            return (new BrevoTransportFactory)->create(
+                new Dsn(
+                    'brevo+api',
+                    'default',
+                    config('services.brevo.key')
+                )
+            );
+        });
 
-        if ($this->app->environment('production')) {
+        if (getenv('RENDER') === 'true') {
             URL::forceScheme('https');
         }
         /*

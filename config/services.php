@@ -3,8 +3,7 @@
 return [
 
     /*
-    |--------------------------------------------------------------------------
-    | Third Party Services
+    |------------------------------------------return
     |--------------------------------------------------------------------------
     |
     | This file is for storing the credentials for third party services such
@@ -13,6 +12,9 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+    ],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),

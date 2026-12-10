@@ -453,7 +453,7 @@ final class LoginOtpService
 
             && in_array(
                 $user->role?->name,
-                ['Admin', 'Doctor', 'Assistant'],
+              ['Admin', 'Doctor', 'Assistant', 'Surveyor'],
                 true
             );
     }
@@ -486,11 +486,12 @@ final class LoginOtpService
             // Require the configured SMTP transport.
             // Never send OTP codes through the log mailer.
 
-            if (
-                config('mail.default') !== 'smtp' ||
-                config('mail.mailers.smtp.transport') !== 'smtp'
-            ) {
+            $mailer = config('mail.default');
 
+            if (
+              !in_array($mailer, ['smtp', 'brevo', 'resend'], true) ||
+                config("mail.mailers.{$mailer}.transport") !== $mailer
+            ) {
                 throw new RuntimeException(
                     'Secure mail transport unavailable.'
                 );
@@ -498,7 +499,7 @@ final class LoginOtpService
 
             // Send the professional HTML verification email.
 
-            $sent = Mail::mailer('smtp')->send(
+           $sent = Mail::mailer($mailer)->send(
                 'emails.login-otp',
                 [
                     'code' => $code,
