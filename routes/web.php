@@ -888,3 +888,11 @@ Route::middleware([
 require __DIR__ . '/account-management.php';
 require __DIR__ . '/interface.php';
 require __DIR__ . '/surveyor.php';
+
+// Public Legal Pages
+
+Route::view('/privacy-policy', 'legal.privacy-policy')
+    ->name('privacy-policy');
+
+Route::view('/terms-of-service', 'legal.terms-of-service')
+    ->name('terms-of-service');
