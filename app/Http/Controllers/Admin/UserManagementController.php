@@ -81,8 +81,8 @@ class UserManagementController extends Controller
             ->with(
                 $sent ? 'success' : 'warning',
                 $sent
-                    ? 'Account created. Invitation submitted to the configured mail service.'
-                    : 'Account created, but the invitation failed. Use Resend Invitation.'
+                ? 'Account created. Invitation submitted to the configured mail service.'
+                : 'Account created, but the invitation failed. Use Resend Invitation.'
             );
     }
 
@@ -101,11 +101,7 @@ class UserManagementController extends Controller
             ],
         ]);
 
-        DB::transaction(function () use (
-            $request,
-            $user,
-            $data
-        ): void {
+        DB::transaction(function () use ($request, $user, $data): void {
             $account = User::query()
                 ->lockForUpdate()
                 ->findOrFail($user->getKey());
@@ -121,7 +117,7 @@ class UserManagementController extends Controller
                 ]);
             }
 
-            if (! $account->password_set_at) {
+            if (!$account->password_set_at) {
                 throw ValidationException::withMessages([
                     'account' => 'The user must set their password using the invitation link before approval.',
                 ]);
@@ -209,8 +205,8 @@ class UserManagementController extends Controller
         return back()->with(
             $sent ? 'success' : 'warning',
             $sent
-                ? 'Invitation submitted to the configured mail service. Use the latest link.'
-                : 'Invitation failed. Check storage/logs/laravel.log.'
+            ? 'Invitation submitted to the configured mail service. Use the latest link.'
+            : 'Invitation failed. Check storage/logs/laravel.log.'
         );
     }
 
@@ -230,14 +226,24 @@ class UserManagementController extends Controller
     private function sendInvitation(User $user): bool
     {
         try {
-            $token = Password::broker()->createToken($user);
+            $mailer = config('mail.default');
 
+            if (
+                !in_array($mailer, ['smtp', 'brevo', 'resend'], true) ||
+                config("mail.mailers.{$mailer}.transport") !== $mailer
+            ) {
+                throw new \RuntimeException(
+                    'Secure mail transport unavailable.'
+                );
+            }
+
+            $token = Password::broker()->createToken($user);
             $url = route('account.setup.show', [
                 'token' => $token,
                 'email' => $user->email,
             ]);
 
-            Mail::send(
+            $sent = Mail::mailer($mailer)->send(
                 'emails.account-invitation',
                 compact('user', 'url'),
                 function ($message) use ($user): void {
@@ -249,9 +255,18 @@ class UserManagementController extends Controller
                 }
             );
 
-            return true;
+            return $sent !== null;
+
         } catch (\Throwable $exception) {
-            report($exception);
+
+            logger()->warning(
+                'Account invitation email failed.',
+                [
+                    'user_id' => $user->id,
+                    'exception_type' => get_class($exception),
+                    'configured_mailer' => config('mail.default'),
+                ]
+            );
 
             return false;
         }

@@ -385,7 +385,18 @@ class UserController extends Controller
 
         try {
 
-            $sent = Mail::mailer('smtp')->send(
+            $mailer = config('mail.default');
+
+            if (
+                !in_array($mailer, ['smtp', 'brevo', 'resend'], true) ||
+                config("mail.mailers.{$mailer}.transport") !== $mailer
+            ) {
+                throw new \RuntimeException(
+                    'Secure mail transport unavailable.'
+                );
+            }
+
+            $sent = Mail::mailer($mailer)->send(
                 'emails.account-approved',
                 [
                     'user' => $user,
@@ -411,7 +422,11 @@ class UserController extends Controller
             // Do not log credentials or the email body.
             logger()->warning(
                 'Account approval email failed.',
-                ['user_id' => $user->id]
+                [
+                    'user_id' => $user->id,
+                    'exception_type' => get_class($exception),
+                    'configured_mailer' => config('mail.default'),
+                ]
             );
 
             return false;
