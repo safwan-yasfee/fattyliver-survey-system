@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -69,33 +70,51 @@ class AccountSetupController extends Controller
             ],
         ]);
 
-        $status = Password::broker()->reset(
-            [
-                'email' => $data['email'],
-                'password' => $data['password'],
-                'password_confirmation' =>
-                    $request->input('password_confirmation'),
-                'token' => $data['token'],
+       $status = DB::transaction(function () use (
+    $data,
+    $request
+) {
 
-                // Only pending, inactive accounts can use setup.
-                'status' => 'pending',
-                'is_active' => false,
-            ],
-            function (User $user, string $password): void {
-                $user->password = Hash::make($password);
-                 $user->password_set_at = now();
+    $lockedUser = User::query()
+        ->where('email', $data['email'])
+        ->lockForUpdate()
+        ->first();
 
-                $user->setRememberToken(
-                    Str::random(60)
-                );
+    return Password::broker()->reset(
+        [
+            'id' => $lockedUser?->getKey(),
 
-                // Password setup does not approve the account
-                // or change its assigned role.
-                $user->save();
+            'email' => $data['email'],
 
-                event(new PasswordReset($user));
-            }
-        );
+            'password' => $data['password'],
+
+            'password_confirmation' =>
+                $request->input('password_confirmation'),
+
+            'token' => $data['token'],
+
+            'status' => 'pending',
+
+            'is_active' => false,
+        ],
+
+        function (User $user, string $password): void {
+
+            $user->password = Hash::make($password);
+
+            $user->password_set_at = now();
+
+            $user->setRememberToken(
+                Str::random(60)
+            );
+
+            $user->save();
+
+            event(new PasswordReset($user));
+        }
+    );
+});
+
 
         if ($status !== Password::PasswordReset) {
             return back()

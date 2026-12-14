@@ -173,6 +173,42 @@ final class AuthSecurityMonitor
         );
     }
 
+    public function passwordResetSucceeded(
+        string $email,
+        string $ip
+    ): void {
+        $this->record(
+            AuthSecurityEvent::PASSWORD_RESET_SUCCEEDED,
+            $email,
+            $ip
+        );
+    }
+
+    public function passwordResetFailed(
+        string $email,
+        string $ip
+    ): void {
+        $this->record(
+            AuthSecurityEvent::PASSWORD_RESET_FAILED,
+            $email,
+            $ip,
+            null,
+            true
+        );
+    }
+
+    public function passwordResetDeliveryFailed(
+        string $email,
+        string $ip
+    ): void {
+        $this->record(
+            AuthSecurityEvent::PASSWORD_RESET_DELIVERY_FAILED,
+            $email,
+            $ip,
+            null,
+            true
+        );
+    }
     /*
     |--------------------------------------------------------------------------
     | Store Security Event

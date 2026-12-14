@@ -27,6 +27,7 @@ use App\Models\VisitSafetyAssessment;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
 use Symfony\Component\Mailer\Transport\Dsn;
+use App\Mail\Transport\GmailApiTransport;
 
 use App\Services\PermissionService;
 use App\Observers\StudyAuditObserver;
@@ -43,6 +44,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+
+        Mail::extend('gmail', function (array $config = []) {
+            return new GmailApiTransport($config);
+        });
         Mail::extend('brevo', function (array $config = []) {
             return (new BrevoTransportFactory)->create(
                 new Dsn(

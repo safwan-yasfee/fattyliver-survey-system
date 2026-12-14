@@ -295,6 +295,13 @@
                             placeholder="{{ __('ui.enter_password') }}" autocomplete="current-password" required>
 
                     </div>
+                    <a href="{{ route('password.request') }}" class="login-forgot mb-3">
+
+                        {{ app()->getLocale() === 'bn'
+        ? 'পাসওয়ার্ড ভুলে গেছেন?'
+        : 'Forgot Password?' }}
+
+                    </a>
 
                     <button type="submit" class="login-submit">
 

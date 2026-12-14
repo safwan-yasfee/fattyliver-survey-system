@@ -19,6 +19,11 @@ class AuthSecurityEvent extends Model
     public const UNAUTHORIZED_ROLE = 'unauthorized_role';
 
     public const TEMPORARY_PASSWORD_EXPIRED = 'temporary_password_expired';
+    public const PASSWORD_RESET_SUCCEEDED = 'password_reset_succeeded';
+
+    public const PASSWORD_RESET_FAILED = 'password_reset_failed';
+
+    public const PASSWORD_RESET_DELIVERY_FAILED = 'password_reset_delivery_failed';
 
     protected $fillable = [
         'event_type',

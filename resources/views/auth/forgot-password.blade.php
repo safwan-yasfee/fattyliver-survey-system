@@ -3,43 +3,154 @@
 @section('title', 'Forgot Password')
 
 @section('content')
-    <h1>Forgot your password?</h1>
 
-    <p class="intro">
-        Enter your registered email address to request
-        a password reset link.
-    </p>
+<link rel="stylesheet"
+      href="{{ asset('css/password-recovery.css') }}">
 
-    <form method="POST" action="{{ route('password.email') }}">
-        @csrf
+<div class="recovery-page">
 
-        <div class="mb-4">
-            <label for="email" class="form-label">
-                Email Address
-            </label>
+    <div class="recovery-card">
 
-            <input id="email"
-                   name="email"
-                   type="email"
-                   class="form-control"
-                   value="{{ old('email') }}"
-                   placeholder="you@example.com"
-                   maxlength="255"
-                   autocomplete="email"
-                   required>
+        <div class="recovery-icon">
+            <i class="bi bi-shield-lock"
+               aria-hidden="true"></i>
         </div>
 
-        <button type="submit" class="btn btn-auth">
-            Send Reset Link
-        </button>
-    </form>
+        <div class="recovery-brand">
+            Fatty Liver Research System
+        </div>
 
-    <p class="small-copy text-center mt-4 mb-0">
-        Remember your password?
+        <h1 class="recovery-title">
+            Forgot Password?
+        </h1>
+
+        <p class="recovery-description">
+            Enter your registered email address
+            to securely recover access to your
+            account.
+        </p>
+
+        {{-- Success Message --}}
+
+        @if(session('status'))
+
+            <div class="alert alert-success"
+                 role="status">
+
+                <i class="bi bi-check-circle me-2"
+                   aria-hidden="true"></i>
+
+                {{ session('status') }}
+
+            </div>
+
+        @endif
+
+        {{-- Validation Errors --}}
+
+        @if($errors->any())
+
+            <div class="alert alert-danger"
+                 role="alert">
+
+                @foreach($errors->all() as $error)
+
+                    <div>{{ $error }}</div>
+
+                @endforeach
+
+            </div>
+
+        @endif
+
+        <form method="POST"
+              action="{{ route('password.email') }}">
+
+            @csrf
+
+            <div class="mb-4">
+
+                <label for="email"
+                       class="form-label">
+
+                    Registered Email Address
+
+                </label>
+
+                <div class="input-group">
+
+                    <span class="input-group-text">
+
+                        <i class="bi bi-envelope"
+                           aria-hidden="true"></i>
+
+                    </span>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        value="{{ old('email') }}"
+                        placeholder="you@example.com"
+                        maxlength="255"
+                        autocomplete="email"
+                        required
+                        autofocus
+                    >
+
+                </div>
+
+            </div>
+
+            <button type="submit"
+                    class="btn recovery-button">
+
+                <i class="bi bi-send me-2"
+                   aria-hidden="true"></i>
+
+                Send Reset Link
+
+            </button>
+
+        </form>
+
+        <div class="recovery-security">
+
+            <i class="bi bi-shield-check"
+               aria-hidden="true"></i>
+
+            <div>
+                For your security, the password
+                reset link expires after
+                {{ config('auth.passwords.users.expire', 30) }}
+                minutes.
+            </div>
+
+        </div>
+
         <a href="{{ route('login') }}"
-           class="auth-link"
-           data-auth-slide>
+           class="recovery-back">
+
+            <i class="bi bi-arrow-left me-2"
+               aria-hidden="true"></i>
+
             Back to Sign In
+
         </a>
-    </p>
+
+        <div class="recovery-footer">
+
+            <i class="bi bi-lock me-1"
+               aria-hidden="true"></i>
+
+            Secure access &bull;
+            Authorized personnel only
+
+        </div>
+
+    </div>
+
+</div>
+
 @endsection

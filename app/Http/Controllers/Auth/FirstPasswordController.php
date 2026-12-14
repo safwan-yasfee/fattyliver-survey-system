@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\LoginOtp;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use App\Support\StudyAudit;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -97,6 +99,32 @@ class FirstPasswordController extends Controller
             $user->remember_token = null;
 
             $user->save();
+
+            // Invalidate existing password reset tokens.
+
+            PasswordBroker::deleteToken($user);
+
+            // Revoke outstanding login OTP challenges.
+
+            LoginOtp::query()
+                ->where('user_id', $user->getKey())
+                ->whereNull('consumed_at')
+                ->whereNull('revoked_at')
+                ->update([
+                    'revoked_at' => now(),
+                ]);
+
+            // Revoke existing database-backed sessions.
+
+            if (config('session.driver') === 'database') {
+
+                DB::connection(config('session.connection'))
+                    ->table(config('session.table', 'sessions'))
+                    ->where('user_id', $user->getKey())
+                    ->delete();
+            }
+
+            // Record password setup activity.
 
             StudyAudit::record(
                 'password_setup',

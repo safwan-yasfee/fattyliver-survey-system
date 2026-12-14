@@ -38,25 +38,52 @@ Route::post('/language/{locale}', [
     ->whereIn('locale', ['en', 'bn'])
     ->name('language.switch');
 // Login and password recovery
+// Login and password recovery
 Route::middleware('guest')->group(function () {
+
     Route::get('/login', [
         LoginController::class,
         'showLogin',
     ])->name('login');
 
+    Route::post('/login', [
+        LoginController::class,
+        'login',
+    ])->middleware('throttle:30,1');
+
+    // Forgot Password
+    Route::get('/forgot-password', [
+        PasswordResetController::class,
+        'showForgotForm',
+    ])->name('password.request');
+
+    // Send password reset email
+    Route::post('/forgot-password', [
+        PasswordResetController::class,
+        'sendResetLink',
+    ])->middleware('throttle:5,1')
+      ->name('password.email');
+
+    // Display reset password form
+    Route::get('/reset-password/{token}', [
+        PasswordResetController::class,
+        'showResetForm',
+    ])->name('password.reset');
+
+    // Save new password
+    Route::post('/reset-password', [
+        PasswordResetController::class,
+        'resetPassword',
+    ])->middleware('throttle:5,1')
+      ->name('password.update');
+
+});
     // Additional IP-wide limit.
     // LoginController separately limits failures per email + IP.
     Route::post('/login', [
         LoginController::class,
         'login',
     ])->middleware('throttle:30,1');
-
-
-
-
-
-
-});
 /*
 |--------------------------------------------------------------------------
 | Email OTP Authentication Routes

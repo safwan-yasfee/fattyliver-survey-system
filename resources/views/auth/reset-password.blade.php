@@ -3,72 +3,215 @@
 @section('title', 'Reset Password')
 
 @section('content')
-    <h1>Set a new password</h1>
 
-    <p class="intro">
-        Choose a new password for your account.
-    </p>
+<link rel="stylesheet"
+      href="{{ asset('css/password-recovery.css') }}">
 
-    <form method="POST" action="{{ route('password.update') }}">
-        @csrf
+<div class="recovery-page">
 
-        <input type="hidden" name="token" value="{{ $token }}">
+    <div class="recovery-card">
 
-        <div class="mb-3">
-            <label for="email" class="form-label">
-                Email Address
-            </label>
+        <div class="recovery-icon">
 
-            <input id="email"
-                   name="email"
-                   type="email"
-                   class="form-control"
-                   value="{{ old('email', $email) }}"
-                   maxlength="255"
-                   autocomplete="username"
-                   required>
+            <i class="bi bi-key"
+               aria-hidden="true"></i>
+
         </div>
 
-        <div class="mb-3">
-            <label for="password" class="form-label">
-                New Password
-            </label>
-
-            <input id="password"
-                   name="password"
-                   type="password"
-                   class="form-control"
-                   placeholder="At least 8 characters"
-                   minlength="8"
-                   maxlength="72"
-                   autocomplete="new-password"
-                   required>
+        <div class="recovery-brand">
+            Fatty Liver Research System
         </div>
 
-        <div class="mb-4">
-            <label for="password_confirmation" class="form-label">
-                Confirm New Password
-            </label>
-
-            <input id="password_confirmation"
-                   name="password_confirmation"
-                   type="password"
-                   class="form-control"
-                   minlength="8"
-                   maxlength="72"
-                   autocomplete="new-password"
-                   required>
-        </div>
-
-        <button type="submit" class="btn btn-auth">
+        <h1 class="recovery-title">
             Reset Password
-        </button>
-    </form>
+        </h1>
 
-    <p class="small-copy text-center mt-4 mb-0">
+        <p class="recovery-description">
+            Create a new secure password
+            for your account.
+        </p>
+
+        @if($errors->any())
+
+            <div class="alert alert-danger"
+                 role="alert">
+
+                @foreach($errors->all() as $error)
+
+                    <div>{{ $error }}</div>
+
+                @endforeach
+
+            </div>
+
+        @endif
+
+        <form method="POST"
+              action="{{ route('password.update') }}">
+
+            @csrf
+
+            <input type="hidden"
+                   name="token"
+                   value="{{ $token }}">
+
+            {{-- Email Address --}}
+
+            <div class="mb-3">
+
+                <label for="email"
+                       class="form-label">
+
+                    Email Address
+
+                </label>
+
+                <div class="input-group">
+
+                    <span class="input-group-text">
+
+                        <i class="bi bi-envelope"
+                           aria-hidden="true"></i>
+
+                    </span>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        value="{{ old('email', $email) }}"
+                        maxlength="255"
+                        autocomplete="username"
+                        required
+                    >
+
+                </div>
+
+            </div>
+
+            {{-- New Password --}}
+
+            <div class="mb-3">
+
+                <label for="password"
+                       class="form-label">
+
+                    New Password
+
+                </label>
+
+                <div class="input-group">
+
+                    <span class="input-group-text">
+
+                        <i class="bi bi-lock"
+                           aria-hidden="true"></i>
+
+                    </span>
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Enter new password"
+                        minlength="12"
+                        maxlength="72"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+                <div class="password-hint">
+
+                    Minimum 12 characters.
+
+                </div>
+
+            </div>
+
+            {{-- Confirm Password --}}
+
+            <div class="mb-4">
+
+                <label for="password_confirmation"
+                       class="form-label">
+
+                    Confirm New Password
+
+                </label>
+
+                <div class="input-group">
+
+                    <span class="input-group-text">
+
+                        <i class="bi bi-lock"
+                           aria-hidden="true"></i>
+
+                    </span>
+
+                    <input
+                        type="password"
+                        id="password_confirmation"
+                        name="password_confirmation"
+                        class="form-control"
+                        placeholder="Confirm new password"
+                        minlength="12"
+                        maxlength="72"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+            </div>
+
+            <button type="submit"
+                    class="btn recovery-button">
+
+                <i class="bi bi-check-circle me-2"
+                   aria-hidden="true"></i>
+
+                Reset Password
+
+            </button>
+
+        </form>
+
+        <div class="recovery-security">
+
+            <i class="bi bi-shield-check"
+               aria-hidden="true"></i>
+
+            <div>
+                Choose a strong, unique password
+                that you do not use for other
+                accounts.
+            </div>
+
+        </div>
+
         <a href="{{ route('password.request') }}"
-           class="auth-link">
+           class="recovery-back">
+
             Request a new reset link
+
         </a>
-    </p>
+
+        <div class="recovery-footer">
+
+            <i class="bi bi-lock me-1"
+               aria-hidden="true"></i>
+
+            Secure access &bull;
+            Authorized personnel only
+
+        </div>
+
+    </div>
+
+</div>
+
 @endsection

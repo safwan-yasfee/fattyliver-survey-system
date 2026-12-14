@@ -229,7 +229,7 @@ class UserManagementController extends Controller
             $mailer = config('mail.default');
 
             if (
-                !in_array($mailer, ['smtp', 'brevo', 'resend'], true) ||
+                !in_array($mailer, ['smtp', 'brevo', 'resend', 'gmail'], true) ||
                 config("mail.mailers.{$mailer}.transport") !== $mailer
             ) {
                 throw new \RuntimeException(
@@ -237,7 +237,35 @@ class UserManagementController extends Controller
                 );
             }
 
-            $token = Password::broker()->createToken($user);
+            $invitation = DB::transaction(function () use ($user) {
+
+                $account = User::query()
+                    ->lockForUpdate()
+                    ->findOrFail($user->getKey());
+
+                $this->checkStaffAccount($account);
+
+                if (
+                    $account->status !== 'pending'
+                    || (bool) $account->is_active
+                ) {
+                    throw ValidationException::withMessages([
+                        'account' =>
+                            'Invitations can only be sent to pending, inactive accounts.',
+                    ]);
+                }
+
+                return [
+                    'user' => $account,
+
+                    'token' =>
+                        Password::broker()->createToken($account),
+                ];
+            });
+
+            $user = $invitation['user'];
+
+            $token = $invitation['token'];
             $url = route('account.setup.show', [
                 'token' => $token,
                 'email' => $user->email,

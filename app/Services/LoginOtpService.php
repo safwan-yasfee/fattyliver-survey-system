@@ -483,13 +483,13 @@ final class LoginOtpService
 
         try {
 
-            // Require the configured SMTP transport.
+            // Require an approved email transport.
             // Never send OTP codes through the log mailer.
 
             $mailer = config('mail.default');
 
             if (
-                !in_array($mailer, ['smtp', 'brevo', 'resend'], true) ||
+                !in_array($mailer, ['smtp', 'brevo', 'resend', 'gmail'], true) ||
                 config("mail.mailers.{$mailer}.transport") !== $mailer
             ) {
                 throw new RuntimeException(
