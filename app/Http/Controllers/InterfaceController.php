@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use App\Services\PatientProgressComparison;
 
 class InterfaceController extends Controller
 {
@@ -247,6 +248,9 @@ class InterfaceController extends Controller
             ['admin', 'doctor'],
             true
         );
+        $progressComparison = $showClinicalCharts
+            ? PatientProgressComparison::build($visits)
+            : null;
 
         return view('clinical.show', compact(
             'patient',
@@ -254,7 +258,8 @@ class InterfaceController extends Controller
             'labs',
             'chartData',
             'timeline',
-            'showClinicalCharts'
+            'showClinicalCharts',
+            'progressComparison'
         ));
     }
 
