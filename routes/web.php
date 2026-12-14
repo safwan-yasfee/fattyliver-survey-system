@@ -46,10 +46,7 @@ Route::middleware('guest')->group(function () {
         'showLogin',
     ])->name('login');
 
-    Route::post('/login', [
-        LoginController::class,
-        'login',
-    ])->middleware('throttle:30,1');
+   
 
     // Forgot Password
     Route::get('/forgot-password', [
